@@ -12906,6 +12906,8 @@ function aurora2FpStatus(n) {
   const fp = (_aurora2Data && _aurora2Data.figurenpass) || null;
   if (!fp) return null;
   const has = (arr) => (arr || []).includes(n);
+  // Die Laeufe R1-R4 galten nur fuer Kap. 1-24: spaetere Kapitel ohne Eintrag zeigen keine Haken/Sanduhren
+  if (n > 24 && !['r1','r2','r3','r4','r1e'].some(k => has(fp[k]))) return null;
   if (n >= 13) return { typ: 'direkt', r1: has(fp.r1), r2: has(fp.r2), r3: has(fp.r3), r4: has(fp.r4) };
   return { typ: 'einschub', r1e: has(fp.r1e), r4: has(fp.r4) };
 }
