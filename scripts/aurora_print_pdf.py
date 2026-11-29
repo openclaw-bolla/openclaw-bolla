@@ -41,6 +41,8 @@ CFG = {
 
 import json
 D = json.loads(Path(CFG["json"]).read_text())
+if D.get("isbn_print"):  # ISBN nur im Druck, EPUB-Dateien laufen in mehreren Shops
+    D["impressum"] = D.get("impressum", "").rstrip() + "\n\nISBN " + D["isbn_print"]
 TITEL = D.get("titel", "AURORA")
 
 # ---------------------------------------------------------------- Schrift
