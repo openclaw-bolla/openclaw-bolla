@@ -307,6 +307,24 @@ def _a2_frage_expand(frage):
         f = _rx.sub(r"(?<![\w])(?:" + pat + r")(?![\w])", rep, f, flags=_rx.IGNORECASE)
     return f
 
+def _a2_auswertung_setzen(d, kap_titel, neue_ids, buch_pfad=None):
+    """Neue Auswertung anzeigen, OHNE noch unentschiedene Eintraege der vorigen zu verdraengen (Bug 29.11.2026)."""
+    alt = (d.get("auswertung") or {})
+    offen, titel = [], [kap_titel]
+    if alt.get("ids"):
+        try:
+            with open(buch_pfad or os.path.join(WORKSPACE, "data/aurora2.json")) as fh:
+                marken = {m.get("id"): m for m in json.load(fh).get("satz_markierungen", [])}
+            for i in alt["ids"]:
+                m = marken.get(i)
+                if m and i not in neue_ids and m.get("status") not in ("uebernommen", "abgelehnt"):
+                    offen.append(i)
+                    if m.get("kapitel_titel") not in titel:
+                        titel.append(m.get("kapitel_titel"))
+        except Exception:
+            offen = [i for i in alt["ids"] if i not in neue_ids]   # im Zweifel lieber alles behalten
+    d["auswertung"] = {"kapitel_titel": " + ".join(titel), "ids": offen + list(neue_ids), "datum": datetime.now().strftime("%Y-%m-%d %H:%M")}
+
 def _a2_sammel_worker(kap_titel, ids):
     """Schickt die gesammelten Hinweise eines Kapitels nacheinander an die bestehende satz-frage-Pipeline (localhost)."""
     import time as _tm
@@ -363,7 +381,7 @@ def _a2_sammel_worker(kap_titel, ids):
         with _a2_sammel_lock:
             d = _a2_sammel_load()
             if ergebnis_ids:
-                d["auswertung"] = {"kapitel_titel": kap_titel, "ids": ergebnis_ids, "datum": datetime.now().strftime("%Y-%m-%d %H:%M")}
+                _a2_auswertung_setzen(d, kap_titel, ergebnis_ids)
             _a2_sammel_save(d)
         _a2_sammel_batch["ids"] = ergebnis_ids
         _a2_sammel_batch["status"] = "done"
