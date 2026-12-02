@@ -19,6 +19,7 @@ declare -A MAPPING=(
   ["impressum"]="en/impressum"
   ["ki-forum"]="en/dialogue"
   ["aurora2"]="en/aurora2"
+  ["quiz"]="en/quiz"
 )
 
 fail=0

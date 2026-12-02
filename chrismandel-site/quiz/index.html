@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tagesquiz — chrismandel.de</title>
+<meta name="description" content="Jeden Tag drei neue Quizfragen: Geografie, Geschichte, Biologie.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="de" href="https://chrismandel.de/quiz/">
+<link rel="alternate" hreflang="en" href="https://chrismandel.de/en/quiz/">
+<link rel="alternate" hreflang="x-default" href="https://chrismandel.de/quiz/">
+<style>
+  :root{
+    --nacht:#0d1b3d; --daemmer:#3a2b5c; --glut:#8a4a6b; --morgen:#e8896b;
+    --licht:#ffd9a8; --creme:#fdf6ee; --tinte:#1a1524; --grau:#6b6478;
+    --richtig:#2e7d4f; --falsch:#b3392f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--tinte); background:var(--creme); line-height:1.6; font-size:18px; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1260px; margin:0 auto; padding:0 24px}
+
+  .hero{background:linear-gradient(160deg,var(--nacht) 0%,var(--daemmer) 55%,var(--glut) 100%);
+    color:#fff; padding:56px 24px 70px; position:relative; overflow:hidden}
+  .hero::after{content:""; position:absolute; left:0; right:0; bottom:0; height:80px; background:linear-gradient(to top,var(--creme),transparent)}
+  .hero .wrap{position:relative; z-index:2}
+  .back{display:inline-block; color:var(--licht); text-decoration:none; font-size:16px; margin-bottom:22px; opacity:.9}
+  .back:hover{opacity:1}
+  .kicker{font-size:14px; letter-spacing:.14em; text-transform:uppercase; color:var(--licht); margin-bottom:8px}
+  .langswitch{
+    position:absolute; top:20px; right:24px; z-index:5;
+    display:inline-flex; align-items:center; gap:6px; text-decoration:none;
+    background:rgba(255,255,255,.14); color:#fff; font-size:14px; font-weight:600;
+    padding:7px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.35);
+    backdrop-filter:blur(4px);
+  }
+  .langswitch:hover{background:rgba(255,255,255,.26)}
+  h1{font-size:clamp(28px,4.5vw,40px); font-weight:800}
+  .sub{margin-top:10px; color:rgba(255,255,255,.85); max-width:640px}
+
+  main{padding:34px 0 40px}
+  .datum{text-align:center; color:var(--grau); font-size:16px; margin-bottom:22px}
+  .boxen{display:grid; grid-template-columns:repeat(4,1fr); gap:20px; align-items:start}
+  @media(max-width:1100px){.boxen{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:640px){.boxen{grid-template-columns:1fr}}
+
+  .box{background:#fff; border-radius:20px; box-shadow:0 8px 28px rgba(58,43,92,.14); overflow:hidden; display:flex; flex-direction:column}
+  .box-kopf{padding:18px 22px; color:#fff; display:flex; align-items:center; gap:12px; font-weight:800; font-size:21px}
+  .box-kopf .emoji{font-size:30px}
+  .geo .box-kopf{background:linear-gradient(135deg,var(--nacht),var(--daemmer))}
+  .his .box-kopf{background:linear-gradient(135deg,var(--daemmer),var(--glut))}
+  .lit .box-kopf{background:linear-gradient(135deg,#2b3a67,var(--morgen))}
+  .bio .box-kopf{background:linear-gradient(135deg,var(--glut),var(--morgen))}
+  .box-body{padding:20px 18px 22px; min-height:430px}
+  .chat{display:flex; flex-direction:column; gap:12px}
+  .blase{max-width:92%; padding:12px 16px; border-radius:18px; font-size:17px; line-height:1.5;
+    opacity:0; transform:translateY(14px); animation:rein .45s ease forwards}
+  .blase.sofort{animation:none; opacity:1; transform:none}
+  .blase.frage{align-self:flex-start; background:#f1e9f6; color:var(--tinte); font-weight:700; font-size:19px; border-bottom-left-radius:5px}
+  .blase.du{align-self:flex-end; background:var(--daemmer); color:#fff; border-bottom-right-radius:5px}
+  .blase.erg{align-self:flex-start; border-bottom-left-radius:5px; font-weight:700}
+  .blase.erg.ok{background:#e3f4ea; color:#14532d}
+  .blase.erg.no{background:#fbe6e3; color:#7f1d1d}
+  .blase.wissen{align-self:flex-start; background:#fff7ec; border:1px solid var(--licht); color:#5a4a3a; border-bottom-left-radius:5px}
+  .blase.wissen b{display:block; font-size:14px; letter-spacing:.08em; text-transform:uppercase; color:var(--glut); margin-bottom:2px}
+  @keyframes rein{to{opacity:1; transform:none}}
+
+  .antworten{display:flex; flex-direction:column; gap:9px; overflow:hidden;
+    opacity:0; transform:translateY(14px); animation:rein .45s ease .5s forwards;
+    transition:transform .55s ease, opacity .45s ease, max-height .55s ease .1s, margin .55s ease .1s; max-height:400px}
+  .antworten.sofort{animation:none; opacity:1; transform:none}
+  .antworten.weg{transform:translateY(-70px); opacity:0; max-height:0; margin:-6px 0; pointer-events:none}
+  .antworten button{font:inherit; font-size:17px; text-align:left; cursor:pointer; padding:12px 16px;
+    border-radius:14px; border:2px solid var(--glut); background:#fff; color:var(--glut); font-weight:600; transition:.15s}
+  .antworten button:hover{background:var(--glut); color:#fff}
+
+  .stand{margin:30px auto 0; text-align:center; font-size:19px; color:var(--daemmer); font-weight:700}
+  .hinweis{text-align:center; color:var(--grau); font-size:15px; margin-top:8px}
+
+  footer{text-align:center; padding:24px 24px 50px; color:var(--grau); font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <a class="langswitch" href="/en/quiz/">🇬🇧 EN</a>
+  <div class="wrap">
+    <a class="back" href="/">← chrismandel.de</a>
+    <div class="kicker">Jeden Tag neu</div>
+    <h1>Das Tagesquiz</h1>
+    <p class="sub">Vier Themen, vier Fragen. Morgen gibt es wieder neue.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <p class="datum" id="datum"></p>
+    <div class="boxen" id="boxen"></div>
+    <p class="stand" id="stand"></p>
+    <p class="hinweis">Dein Ergebnis bleibt nur auf diesem Gerät gespeichert.</p>
+  </div>
+</main>
+
+<footer>© Chris Mandel · chrismandel.de</footer>
+
+<script>
+/* Die Fragen kommen NICHT aus dieser Datei, sondern aus /quiz/daily.json: jeden Morgen gegen 8 Uhr
+   erzeugt ein Skript (scripts/quiz_generate.py) 4 neue Fragen (DE+EN) und deployt sie. */
+const SPRACHE = document.documentElement.lang === "en" ? "en" : "de";
+const NAMEN = {geo:"Geografie",his:"Geschichte",bio:"Biologie",lit:"Literatur"};
+const EMOJI = {geo:"🌍", his:"🏛️", bio:"🧬", lit:"📚"};
+const REIHE = ["geo","his","bio","lit"];
+
+/* feste (tagesabhängige) Reihenfolge der Antworten, damit die richtige nicht immer oben steht */
+function mischen(arr, samen){
+  const a = arr.map((t,i)=>({t,i}));
+  let s = samen*2654435761 % 4294967296;
+  for(let i=a.length-1;i>0;i--){
+    s = (s*1664525 + 1013904223) % 4294967296;
+    const j = s % (i+1);
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+function zahl(str){ let h=0; for(const c of str) h=(h*31+c.charCodeAt(0))>>>0; return h; }
+
+fetch("/quiz/daily.json", {cache:"no-store"}).then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(start).catch(()=>{
+  document.getElementById("datum").textContent = "Die Fragen von heute sind noch nicht da. Sie erscheinen jeden Morgen gegen 8 Uhr — schau gleich noch einmal vorbei.";
+});
+
+function start(daily){
+  const d = new Date(daily.datum+"T12:00:00");
+  document.getElementById("datum").textContent =
+    d.toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const SPEICHER = "quiz_"+daily.datum;
+  let gespeichert = {};
+  try{ gespeichert = JSON.parse(localStorage.getItem(SPEICHER)||"{}"); }catch(e){}
+  const sichern = ()=>{ try{ localStorage.setItem(SPEICHER, JSON.stringify(gespeichert)); }catch(e){} };
+  const gesamt = REIHE.filter(id=>daily.fragen[id]).length;
+
+  function stand(){
+    const beantwortet = Object.keys(gespeichert).length;
+    const richtig = Object.values(gespeichert).filter(v=>v.ok).length;
+    document.getElementById("stand").textContent = beantwortet===0 ? "" :
+      beantwortet<gesamt ? "Bisher "+richtig+" von "+beantwortet+" richtig." : "Heute: "+richtig+" von "+gesamt+" richtig"+(richtig===gesamt?" — perfekt! 🎉":".");
+  }
+
+  const boxen = document.getElementById("boxen");
+  REIHE.forEach((id,ti)=>{
+    const q = daily.fragen[id] && daily.fragen[id][SPRACHE];
+    if(!q) return;
+    const frage = q.frage, ants = q.antworten, wissen = q.wissen;
+    const reihe = mischen(ants, zahl(daily.datum)+ti*13+5);
+
+    const box = document.createElement("section");
+    box.className = "box "+id;
+    box.innerHTML =
+      '<div class="box-kopf"><span class="emoji">'+EMOJI[id]+'</span>'+NAMEN[id]+'</div>'+
+      '<div class="box-body"><div class="chat" aria-live="polite"></div></div>';
+    const chat = box.querySelector(".chat");
+
+    function blase(klasse, text, sofort, verzoegerung){
+      const el = document.createElement("div");
+      el.className = "blase "+klasse+(sofort?" sofort":"");
+      if(!sofort) el.style.animationDelay = (verzoegerung||0)+"ms";
+      if(klasse==="wissen"){ el.innerHTML = "<b>Gut zu wissen</b>"; el.appendChild(document.createTextNode(text)); }
+      else el.textContent = text;
+      chat.appendChild(el);
+    }
+
+    /* Ergebnis: gewählte Antwort, Richtig/Falsch, Erklärung — nacheinander einblenden */
+    function ergebnis(gewaehlt, sofort){
+      const ok = gewaehlt===0;
+      blase("du", ants[gewaehlt], sofort, 650);
+      blase("erg "+(ok?"ok":"no"), ok ? "Richtig! ✓" : "Leider falsch. Richtig ist: "+ants[0]+".", sofort, 1300);
+      blase("wissen", wissen, sofort, 2100);
+    }
+
+    blase("frage", frage, !!gespeichert[id], 0);
+    if(gespeichert[id]){
+      ergebnis(gespeichert[id].i, true);
+    } else {
+      const liste = document.createElement("div");
+      liste.className = "antworten";
+      reihe.forEach(o=>{
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = o.t;
+        b.onclick = ()=>{
+          liste.querySelectorAll("button").forEach(x=>x.disabled=true);
+          gespeichert[id] = {i:o.i, ok:o.i===0}; sichern();
+          liste.classList.add("weg");                 // Auswahl zieht nach oben weg
+          ergebnis(o.i, false);
+          setTimeout(stand, 1400);
+        };
+        liste.appendChild(b);
+      });
+      chat.appendChild(liste);
+    }
+    boxen.appendChild(box);
+  });
+  stand();
+}
+</script>
+</body>
+</html>
