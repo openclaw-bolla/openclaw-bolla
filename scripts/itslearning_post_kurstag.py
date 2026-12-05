@@ -40,22 +40,23 @@ def mem_ok():
 # die 4 Ziel-Kurse (Kurs-IDs bleiben das ganze Schuljahr stabil, siehe Tabelle unten) und je einen
 # individuell formulierten Mitteilungstext (NIE denselben Text kopieren, NIE "vorher/schon jetzt
 # herunterladen" schreiben - Download passiert am Kurstag selbst, siehe [[project_itslearning_automation]]).
-DAY_PREFIX = "06"
+DAY_PREFIX = "07"
 
 # Kurs-IDs (Schuljahr 26/27, stabil): 7a I=190735 7a II=190738 7b I=190741 7b II=190743
 #                                     7c I=190861 7c II=190878 7d I=190860 7d II=190877
-# Kurstag 6 "Basics Office: Videos, Clipchamp" - nur die "II"-Kurse (Gruppe II).
-# Termine: 7d II + 7b II = Mi 02.12.2026  |  7a II + 7c II = Do 03.12.2026
-# Versand: Di 01.12. 11:00 - erst nach Chris-Freigabe.
+# Kurstag 7 "PowerPoint Profi: Einstieg (+ 4 Schritte)" - nur die "II"-Kurse (Gruppe II).
+# Termine: 7d II + 7b II = Mi 09.12.2026  |  7a II + 7c II = Do 10.12.2026
+# Paket (discover_files 07-): 07-1 Powerpoint Profi Einstieg.pdf (neu exportiert 05.12.), 07-1.1 4 Schritte.pdf, 07-Praktikum.html
+# Versand: Di 08.12. 11:00 - erst nach Chris-Freigabe. Mitteilungen erwaehnen das Grossprojekt NICHT.
 COURSES = [
     {"id": 190877, "kuerzel": "7d II", "text":
-        '🎬 Liebe 7d, am Mittwoch, 02.12., wird euer Handy zum Filmstudio! 1️⃣ Ich zeige euch, wie ihr euren Handybildschirm aufnehmt und das Video kürzt. 2️⃣ Zu Beginn des Praktikums laden wir die Folien „Basics Office: Videos, Clipchamp" und 📎 Praktikum 6 herunter. 3️⃣ Im Praktikum erfahrt ihr, wie ein Video vom Handy auf den PC kommt, und nehmt am PC mit dem Snipping-Tool einen kurzen Ausschnitt auf. Wer ein Handy dabeihat, bringt es gern mit, ohne Handy arbeitet ihr zu zweit. Bis Mittwoch! 📱'},
+        '🖥️ Liebe 7d, am Mittwoch, 09.12., zeige ich euch, was in PowerPoint wirklich steckt! 1️⃣ Ihr seht viele Beispiele, die ich komplett selbst gebaut habe, ganz ohne KI, und dazu die „4 Schritte zu einer sehr guten Präsentation". 2️⃣ Zu Beginn des Praktikums laden wir die Folien „PowerPoint Profi: Einstieg", die „4 Schritte" und 📎 Praktikum 7 herunter. 3️⃣ Im Praktikum legt ihr dann selbst los. Bis Mittwoch! ✨'},
     {"id": 190743, "kuerzel": "7b II", "text":
-        '📱 Hallo liebe 7b! Am Mittwoch, 02.12., geht\'s ums Videomachen, am Handy und am PC. 1️⃣ Ihr lernt, wie man den Handybildschirm aufzeichnet und die Aufnahme kürzt. 2️⃣ Sobald das Praktikum beginnt, holen wir uns die Folien „Basics Office: Videos, Clipchamp" und 📎 Praktikum 6. 3️⃣ Dann probiert ihr am PC das Snipping-Tool aus und filmt einen kurzen Bildschirmausschnitt, dabei achten wir auf den Datenschutz. Handy gern mitbringen, Partnerarbeit ist aber auch völlig okay. Freu mich auf euch! 😊'},
+        '🎨 Hallo liebe 7b! Am Mittwoch, 09.12., lernt ihr PowerPoint von seiner spektakulären Seite kennen. 1️⃣ Ich führe euch Beispiele vor, die ich alle selbst erstellt habe, nur mit PowerPoint und etwas Fantasie, und verrate euch die „4 Schritte" zu einer richtig guten Präsentation. 2️⃣ Sobald das Praktikum beginnt, holen wir uns die Folien „PowerPoint Profi: Einstieg", die „4 Schritte" und 📎 Praktikum 7. 3️⃣ Danach seid ihr dran. Freu mich auf euch! 😊'},
     {"id": 190738, "kuerzel": "7a II", "text":
-        '🎥 Liebe 7a, am Donnerstag, 03.12., machen wir kleine Videos, und zwar mit dem, was viele von euch in der Tasche haben. 1️⃣ Ich zeige euch die Bildschirmaufnahme bei Android und iPhone und wie ihr Anfang und Ende wegschneidet. 2️⃣ Zu Beginn des Praktikums laden wir die Folien „Basics Office: Videos, Clipchamp" und 📎 Praktikum 6 herunter. 3️⃣ Im Praktikum klären wir, wie das Video per Stick oder itslearning an den PC kommt, und ihr nehmt mit dem Snipping-Tool eine Szene von höchstens 15 Sekunden auf. Wer ein Handy dabeihat, darf es mitbringen. Bis Donnerstag! 🚀'},
+        '🚀 Liebe 7a, am Donnerstag, 10.12., beginnt unser PowerPoint-Abenteuer! 1️⃣ Zuerst gibt\'s viel zu sehen: Beispiele, die ich ohne KI selbst gemacht habe, damit ihr eine Idee bekommt, was alles möglich ist. Dazu lernt ihr die „4 Schritte zu einer sehr guten Präsentation" kennen. 2️⃣ Zu Beginn des Praktikums laden wir die Folien „PowerPoint Profi: Einstieg", die „4 Schritte" und 📎 Praktikum 7 herunter. 3️⃣ Im Praktikum geht\'s dann selbst los. Bis Donnerstag! 🎉'},
     {"id": 190878, "kuerzel": "7c II", "text":
-        '🎞️ Hallo 7c! Am Donnerstag, 03.12., dreht sich alles um Videos: aufnehmen, kürzen, auf den PC bringen. 1️⃣ Ich erkläre euch, wie ihr euren Handybildschirm filmt und das Video kürzt. 2️⃣ Wenn das Praktikum startet, laden wir die Folien „Basics Office: Videos, Clipchamp" und 📎 Praktikum 6 herunter. 3️⃣ Dort lernt ihr zwei Wege, ein Video vom Handy auf den PC zu bekommen, und nehmt am PC einen kurzen Videoausschnitt mit dem Snipping-Tool auf. Handy dabei? Super, sonst zu zweit. Auf geht\'s! 🍿'},
+        '✨ Hallo 7c! Am Donnerstag, 10.12., schauen wir uns an, was in PowerPoint alles steckt. 1️⃣ Ich habe viele selbst gemachte Beispiele vorbereitet, alle ohne KI, und zeige euch, welche Möglichkeiten ihr habt. Dazu kommen die „4 Schritte" zu einer sehr guten Präsentation. 2️⃣ Wenn das Praktikum startet, laden wir die Folien „PowerPoint Profi: Einstieg", die „4 Schritte" und 📎 Praktikum 7 herunter. 3️⃣ Dann seid ihr an der Reihe. Auf geht\'s! 🌟'},
 ]
 
 

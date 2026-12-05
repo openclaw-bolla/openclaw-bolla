@@ -25,7 +25,8 @@
   /* ---- Buchfläche ---- */
   #book { position:fixed; top:56px; bottom:44px; left:0; right:0; overflow:hidden; }
   #text { position:absolute; top:0; left:0; height:100%; padding:0 28px; box-sizing:border-box; column-gap:0; column-fill:auto; transition: transform .28s ease; font-size:19px; line-height:1.6; }
-  #text p { margin:0 0 .9em 0; text-indent:1.2em; hyphens:auto; -webkit-hyphens:auto; }
+  #text p { margin:0 0 .9em 0; text-indent:1.2em; hyphens:auto; -webkit-hyphens:auto; white-space:pre-line; }
+  #text .mk { display:none; }
   #text p:first-child { text-indent:0; }
   #text { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   #text span.s { -webkit-tap-highlight-color:transparent; border-radius:3px; }
@@ -413,8 +414,20 @@
       const tx = par.trim();
       if (!tx) return;
       const p = document.createElement('p');
+      let mdBold = false, mdItal = false;
       (tx.match(SENT_RE) || [tx]).forEach(piece => {
-        const sp = document.createElement('span'); sp.className = 's'; sp.textContent = piece; p.appendChild(sp);
+        const sp = document.createElement('span'); sp.className = 's';
+        // *kursiv* / **fett**: Sternchen bleiben im textContent (Markierungen/Treffer bleiben stabil), sind aber unsichtbar
+        piece.split(/(\*\*|\*)/).forEach(part => {
+          if (part === '**' || part === '*') {
+            const mk = document.createElement('span'); mk.className = 'mk'; mk.textContent = part; sp.appendChild(mk);
+            if (part === '**') mdBold = !mdBold; else mdItal = !mdItal;
+          } else if (part) {
+            if (mdBold || mdItal) { const f = document.createElement('span'); if (mdBold) f.style.fontWeight = '700'; if (mdItal) f.style.fontStyle = 'italic'; f.textContent = part; sp.appendChild(f); }
+            else sp.appendChild(document.createTextNode(part));
+          }
+        });
+        p.appendChild(sp);
       });
       t.appendChild(p);
     });
@@ -813,13 +826,37 @@
     $('sheetTitel').textContent = '✎ Blauer Vorschlag';
     $('sheetResult').style.display = 'block';
     $('sheetWrap').classList.add('on');
-    $('resAntwort').textContent = ei.begruendung || '';
+    const vor = ei.ersetzt ? 'Vorher: ' + (ei.ersetzt.length > 700 ? ei.ersetzt.slice(0, 700) + ' …' : ei.ersetzt) + '\n\n' : '';
+    const wunsch = (ei.status === 'korrektur_angefragt' && ei.korrektur_wunsch) ? '\n\n✏️ Dein Kommentar (Bolla arbeitet daran): ' + ei.korrektur_wunsch : '';
+    $('resAntwort').textContent = vor + (ei.begruendung || '') + wunsch;
     $('resVorschlagBox').style.display = 'none';
     $('sheetFehler').textContent = '';
+    const old = $('einKommBox'); if (old) old.remove();
     const b = $('resButtons'); b.textContent = '';
     b.appendChild(btn('✓ Behalten', 'btn ok', () => entscheidenEinschub('annehmen')));
     b.appendChild(btn('✗ Weg damit', 'btn warn', () => entscheidenEinschub('ablehnen')));
+    b.appendChild(btn('✏️ Kommentar', 'btn', () => zeigeKommentar()));
     b.appendChild(btn('Schließen', 'btn', closeSheet));
+  }
+  function zeigeKommentar() {
+    if ($('einKommBox')) { $('einKomm').focus(); return; }
+    const box = document.createElement('div'); box.id = 'einKommBox';
+    const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = 'Dein Kommentar / Änderungswunsch';
+    const ta = document.createElement('textarea'); ta.id = 'einKomm'; ta.rows = 3; ta.placeholder = 'z. B. „lieber so: …“ oder „warum nicht …?“';
+    ta.style.cssText = 'width:100%;box-sizing:border-box;font-size:16px;margin:6px 0';
+    const row = document.createElement('div'); row.className = 'row';
+    row.appendChild(btn('📨 An Bolla senden', 'btn primary', async () => {
+      const w = ta.value.trim(); if (!w) { $('sheetFehler').textContent = 'Bitte einen Kommentar eintippen.'; return; }
+      try {
+        const r = await fetch(API + '/api/aurora2/einschub-entscheidung', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: curEinschubId, aktion: 'korrektur', wunsch: w }) });
+        const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Fehler');
+        await loadBuchQuiet(); showChapter(kapIdx, false); renderChapterList(); closeSheet();
+        toast('✏️ Kommentar gesendet — Bolla überarbeitet den Vorschlag');
+      } catch (err) { $('sheetFehler').textContent = 'Fehler: ' + err.message; }
+    }));
+    box.appendChild(lab); box.appendChild(ta); box.appendChild(row);
+    $('sheetResult').appendChild(box); ta.focus();
   }
   async function entscheidenEinschub(aktion) {
     if (!curEinschubId) return;
