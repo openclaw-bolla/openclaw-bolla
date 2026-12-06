@@ -10385,6 +10385,13 @@ VORSCHLAG: <verbesserter Satz ODER exakt der unveränderte Originalsatz, wenn ke
                     e["erledigt_am"] = now
                     with open(bf2, "w") as fh:
                         json.dump(buch, fh, ensure_ascii=False, indent=2)
+                    # Sofort verarbeiten (wie "Sofort fragen"); Cron alle 10 Min bleibt Fallback (Lock verhindert Doppellauf)
+                    try:
+                        subprocess.Popen(["/usr/bin/python3", os.path.join(WORKSPACE, "scripts/aurora2_korrektur_verarbeiten.py")],
+                                         stdout=open(os.path.join(WORKSPACE, "logs/aurora2_korrektur_cron.log"), "a"),
+                                         stderr=subprocess.STDOUT, start_new_session=True)
+                    except Exception:
+                        pass
                     self._send_json({"ok": True})
                 else:
                     self._send_json({"ok": False, "error": "Unbekannte Aktion"})
