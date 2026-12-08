@@ -1,0 +1,4 @@
+leicht | »Kalenderblatt und schraffierte weiter« | "the calendar sheet and went on shading" | Glossar: Kalenderblatt → "calendar page". "Sheet" ist für Theos Blatt reserviert. | "Then she bent over the calendar page and went on shading."
+leicht | »Paul ist der Kleinere« | "Paul's the little one" | "the little one" ist laut Glossar für Theo über AURORA reserviert. Gemeint ist hier außerdem der jüngere von zwei Enkeln. | "Paul's the younger one," Marley said at last.
+leicht | »Das ist ein Unterschied.« | "That's a difference." | Unidiomatisch. | "There's a difference."
+leicht | »zwei Buchstaben, warm und rund und viel zu leicht« | "one syllable, warm and round and far too easy" | Weicht vom Glossar ab: »zwei Buchstaben« (Ja) → "three letters (yes)". | "It was already on her tongue, three letters, warm and round and far too easy."

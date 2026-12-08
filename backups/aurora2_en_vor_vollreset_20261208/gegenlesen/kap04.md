@@ -1,0 +1,1 @@
+leicht | »Frau Braun, Sie machen die Entwicklungsprotokolle?« | "Ms. Brown, you're doing the development logs?" | Begriff weicht vom Glossar ab (Entwicklungsprotokolle → developmental logs) | "Ms. Brown, you're doing the developmental logs?"

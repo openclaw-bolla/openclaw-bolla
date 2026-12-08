@@ -1,0 +1,3 @@
+leicht | »Seit August stand am Tor ein Wachhäuschen.« | "Since August there had been a guardhouse at the gate." | Weicht vom Glossar ab (Wachhäuschen → guard booth). | "Since August there had been a guard booth at the gate."
+mittel | »Roth ist seit August draußen. Bewährung.« | "Roth's been out since August. Parole." | Weicht vom Glossar ab (Bewährung → probation). Mit „parole“ ändert sich auch der Rechtsstatus. | "Roth's been out since August. Probation."
+leicht | »die Entwicklungsprotokolle für die Anhörung aufbereitet« | "put together the development logs for the hearing" | Weicht vom Glossar ab (Entwicklungsprotokolle → developmental logs). | "put together the developmental logs for the hearing"

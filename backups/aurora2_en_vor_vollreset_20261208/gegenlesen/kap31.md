@@ -1,0 +1,3 @@
+mittel | »Theo hat dafür einen Vordruck. Vier Seiten. Ich hasse ihn ein bisschen.« | "Theo has a template for it. Four pages. I hate him a little." | „ihn“ bezieht sich auf den Vordruck (der Vordruck). Das englische „him“ macht daraus Theo und verändert damit den Sinn. | "Theo has a template for it. Four pages. I hate it a little."
+leicht | »Der Herr Kollege hat um sieben nachgereicht« | "At seven, Counselor filed an addendum" | „Counselor“ ist nur als Anrede idiomatisch, hier steht es als Erzählreferenz ohne Artikel. Das klingt unidiomatisch. | "At seven, my esteemed colleague filed an addendum"
+leicht | »dass Kanal 703 ein Kanal mit zwei Endpunkten sei« | "that channel 703 be a channel" | Das Glossar schreibt „Channel 703“ groß vor. | "that Channel 703 be a channel"

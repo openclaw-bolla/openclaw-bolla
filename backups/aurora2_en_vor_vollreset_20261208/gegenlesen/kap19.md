@@ -1,0 +1,1 @@
+leicht | »Petrova hat den Fuß reingestellt.« | "Petrova put her foot in it." | Unidiomatisch und sinnverändernd: "put one's foot in it" bedeutet im Englischen „ins Fettnäpfchen treten“. Gemeint ist, dass sie den Fuß in den Türspalt stellt. | "Petrova stuck her foot in the door."

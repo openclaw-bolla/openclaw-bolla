@@ -1,0 +1,2 @@
+leicht | »Kein Buckel.« | "No bump." | Glossarabweichung: Buckel (Lastmuster) ist als "the hump" festgelegt. | "No hump."
+leicht | »nur ein Wort, in Großbuchstaben« | "just two words, in all caps" | Abweichung vom Original: Dort steht „ein Wort“. „RUF AN“ besteht allerdings aus zwei Wörtern. Die EN-Fassung korrigiert also stillschweigend. Das ist inhaltlich stimmig, sollte aber im DE-Original nachgezogen oder bewusst so freigegeben werden. | "just two words, in all caps" (beibehalten, DE prüfen)

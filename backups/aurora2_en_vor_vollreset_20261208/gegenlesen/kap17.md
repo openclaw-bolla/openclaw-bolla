@@ -1,0 +1,1 @@
+leicht | »eine Frischhaltedose über einem Becher« | "a plastic food container over a mug" | Weicht vom Glossar ab (Frischhaltedose → storage container); betrifft auch die spätere Stelle "the mug under the food container" | "a storage container over a mug" / "the mug under the storage container"

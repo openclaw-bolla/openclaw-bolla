@@ -1,0 +1,1 @@
+leicht | »Sie hat seit zehn Uhr dreiundzwanzig Besuch, von dem wir nichts wissen.« | "Since ten twenty-three yesterday morning she's had a visitor we know nothing about." | Zusatz: „yesterday morning“ steht nicht im Original. Inhaltlich stimmt es (25.11., 10:23), es ist aber eine hinzugefügte Präzisierung. | "Since ten twenty-three she's had a visitor we know nothing about."

@@ -1,0 +1,3 @@
+mittel | »das ist keine antwort das ist ein satz« / »Manchmal sind das Sätze.« | "that's not an answer that's a sentence" / "Sometimes those are sentences." | Weicht vom Glossar ab (»Das ist ein Satz« → "That's a line"). Die Pointe (Floskel statt Antwort) geht mit "sentence" verloren. | "that's not an answer that's a line" / "Sometimes those are lines."
+leicht | Vierzehn Wochen Entwicklungsprotokolle. | Fourteen weeks of development logs. | Weicht vom Glossar ab (Entwicklungsprotokolle → developmental logs). | Fourteen weeks of developmental logs.
+leicht | »Dir. Und ein bisschen dem, der es gesehen hat.« | "Yours. And a little bit the one's who saw it." | Ungrammatisches, unidiomatisches Englisch. | "Yours. And a little bit whoever saw it."

@@ -1,0 +1,4 @@
+leicht | »Das ist ein Stadtwappen.« | "That's a city crest." | Glossar weicht ab: Stadtwappen → "city seal" | "That's a city seal."
+leicht | »eine Frischhaltedose, umgestülpt über einem Becher« | "a plastic food container, turned upside down over a mug" | Glossar weicht ab: Frischhaltedose → "storage container" | "a storage container, turned upside down over a mug"
+leicht | »Projektleitung kann in Vertretung einer vakanten Sicherheitsleitung handeln« | "Project leadership may act on behalf of a vacant security directorship." | Glossar weicht ab: Sicherheitsleitung (vakant) → "vacant Head of Security position" | "Project leadership may act on behalf of the vacant Head of Security position."
+leicht | »wie eine Kündigung mit Herzchen« | "like a resignation letter with hearts over the i's" | Zusatz: „over the i's“ steht nicht im Original | "like a resignation letter with little hearts"

@@ -1,0 +1,2 @@
+leicht | »Ich hatte Emil auf dem Arm« | "I had Emil on my arm" | Unidiomatisch: Ein Kind trägt man im Englischen "in one's arms" oder "on one's hip", nicht "on my arm". | "I had Emil in my arms"
+leicht | »ein dreimal gefaltetes Blatt« | "a sheet of paper lay folded in thirds" | Leichte Bedeutungsverschiebung: "folded in thirds" heißt zweimal gefaltet (drei Teile), das Original sagt dreimal gefaltet. | "a sheet of paper lay folded three times"

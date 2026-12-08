@@ -1,0 +1,1 @@
+leicht | »Ich glaube, ich bin nicht allein gewachsen.« | "I think I didn't grow alone." | Unidiomatisches Englisch: Die verneinte Glaubensaussage steht im Englischen beim Verb „think“. | "I don't think I grew alone."

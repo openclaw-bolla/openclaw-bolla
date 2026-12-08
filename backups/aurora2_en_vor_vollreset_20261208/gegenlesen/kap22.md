@@ -1,0 +1,1 @@
+leicht | »Wenn das stimmte, war ein Foto in einem Schrank in Rotterdam nicht harmlos.« | "then a photo in a cabinet in Washington wasn't harmless" | Laut Glossar wird „Schrank (Sicherungsablage)“ mit „closet“ übersetzt. „cabinet“ weicht vom Glossar ab und kann das spätere Echo stören. | "then a photo in a closet in Washington wasn't harmless"

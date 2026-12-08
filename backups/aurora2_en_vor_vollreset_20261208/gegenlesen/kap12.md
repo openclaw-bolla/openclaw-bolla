@@ -1,0 +1,1 @@
+leicht | »neben der Frischhaltedose mit dem Becher darunter« | "next to the Tupperware container with the mug underneath" | Weicht vom Glossar ab (Frischhaltedose → storage container); „Tupperware“ ist zudem ein Markenname. | "next to the storage container with the mug underneath"

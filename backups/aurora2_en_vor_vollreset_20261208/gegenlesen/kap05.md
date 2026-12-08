@@ -1,0 +1,1 @@
+mittel | »das ist wieder ein satz und keine antwort« | "that's another sentence and not an answer" | Das Glossar legt »Das ist ein Satz« auf "That's a line" fest. "sentence" verliert die Bedeutung „Floskel“, die AURORA kritisiert. | **that's another line and not an answer**

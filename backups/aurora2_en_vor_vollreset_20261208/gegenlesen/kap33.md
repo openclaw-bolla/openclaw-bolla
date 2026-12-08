@@ -1,0 +1,4 @@
+leicht | »Dann weiß ich jetzt, wer außer uns davon wusste« | "So now I know who besides you knew about it" | „uns“ wurde zu „you“: Weidenbach zählt sich im Original selbst mit, das ändert die Aussage. | "So now I know who besides us knew about it"
+leicht | »Ihr Protokoll liest Herr Dr. Wessel um Mitternacht mit.« | "Dr. Wesley reads her log at midnight." | „mit“ fehlt: Wessel liest heimlich bzw. zusätzlich mit, er ist nicht der eigentliche Leser. | "Dr. Wesley reads along with her log at midnight."
+mittel | »Nicht wegen der Großen, die du einmal wirst.« | "Not for the grown-up you'll be one day." | Weicht vom Glossar ab: „Die Große“ als Gegenstück zu „the little one“ heißt „the big one“. „the grown-up“ ist für Frauke/Marley reserviert. | "Not for the big one you'll be one day."
+leicht | »über Kanal 703« | "over channel 703" | Das Glossar schreibt „Channel 703“ groß. | "over Channel 703"

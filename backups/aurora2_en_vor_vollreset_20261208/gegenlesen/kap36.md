@@ -1,0 +1,2 @@
+leicht | »Das ist keine Meinung —« | "That's not an opinion—" | Falkners feste Formel steht im Glossar als "It's not an opinion." Hier zählen drei Referentinnen genau diesen Satz mit, deshalb sollte das Echo wörtlich gleich bleiben. | "It's not an opinion—"
+leicht | Haverkamp belehrte sie über ihre Pflicht als Sachverständige | Hawkins admonished her of her duty as an expert | „admonish someone of“ ist unidiomatisch. | Hawkins admonished her as to her duty as an expert
