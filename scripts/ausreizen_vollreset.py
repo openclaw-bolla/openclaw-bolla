@@ -355,8 +355,7 @@ def main():
     log("Start")
     report(*JOB, "ok", "gestartet")
     for i, (pflicht, task) in enumerate(tasks()):
-        if not pflicht and state().get("geklickt"):
-            continue
+        # Chris 09.12.2026: Reset ist geklickt, Optionales (EN-Stil, 2. DE-Runde) laeuft trotzdem bis Sa 12.12. 22:40
         try:
             if task() is False:
                 break
