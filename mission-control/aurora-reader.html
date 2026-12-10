@@ -27,6 +27,13 @@
   #text { position:absolute; top:0; left:0; height:100%; padding:0 28px; box-sizing:border-box; column-gap:0; column-fill:auto; transition: transform .28s ease; font-size:19px; line-height:1.6; }
   #text p { margin:0 0 .9em 0; text-indent:1.2em; hyphens:auto; -webkit-hyphens:auto; white-space:pre-line; }
   #text .mk { display:none; }
+  #text.rahmen p { text-indent:0; }
+  #text.titelseite p, #text.vorspann p { text-align:center; }
+  #text.titelseite p:nth-child(1) { font-size:2.6em; font-weight:700; letter-spacing:.14em; margin-top:22vh; }
+  #text.titelseite p:nth-child(2) { font-size:1.25em; font-style:italic; }
+  #text.titelseite p:nth-child(3) { font-size:1.15em; margin-top:3em; letter-spacing:.06em; }
+  #text.vorspann p:first-child { font-size:1.7em; font-weight:700; margin-top:6vh; }
+  #text.impressum p { font-size:.85em; hyphens:manual; }
   #text p:first-child { text-indent:0; }
   #text { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   #text span.s { -webkit-tap-highlight-color:transparent; border-radius:3px; }
@@ -200,6 +207,7 @@
   async function loadBuch() {
     const r = await fetch(API + '/api/aurora2', { cache: 'no-store' });
     buch = await r.json();
+    addRahmen();
     renderChapterList();
     if (!buch.kapitel || !buch.kapitel.length) { $('text').textContent = 'Noch keine Kapitel vorhanden.'; return; }
     // Gespeicherte Lesestelle (Kapitel + Doppelseite) VOR dem Anzeigen einlesen
@@ -220,13 +228,29 @@
     fr.then(() => setTimeout(finish, 700));
   }
 
+  /* ---------- Rahmenteile (Titel, Impressum …) ---------- */
+  function addRahmen() {
+    const teil = (titel, text, vorne) => { if (text && text.trim()) buch.kapitel.push({ titel, text, rahmen: true, vorne }); };
+    buch.kapitel = buch.kapitel || [];
+    teil('Titelseite', [buch.titel, buch.untertitel, 'Chris Mandel'].filter(Boolean).join('\n\n'), true);
+    teil('Impressum', buch.impressum, true);
+    teil('Vorspann', buch.vorspann, true);
+    teil('Vorwort', buch.vorwort, true);
+    teil(buch.epilog_titel || 'Epilog', buch.epilog, false);
+    teil('Danksagung', buch.danksagung, false);
+    teil('Über den Autor', buch.ueber_autor, false);
+    teil('Rezensionsbitte', buch.rezensions_bitte, false);
+  }
+
   /* ---------- Kapitelliste ---------- */
   function openedPending() {
     return (buch.satz_markierungen || []).filter(m => m.status === 'wartet_entscheidung');
   }
   function renderChapterList() {
     const list = $('chapterList'); list.textContent = '';
-    (buch.kapitel || []).forEach((k, i) => {
+    // Reihenfolge wie im Buch: vordere Rahmenteile, Kapitel, hintere Rahmenteile
+    const rang = k => !k.rahmen ? 1 : (k.vorne ? 0 : 2);
+    (buch.kapitel || []).map((k, i) => [k, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).forEach(([k, i]) => {
       const b = document.createElement('button');
       b.className = 'kap';
       const t = document.createElement('span'); t.textContent = k.titel;
@@ -409,6 +433,8 @@
     const k = buch.kapitel[i];
     $('titel').textContent = k.titel;
     const t = $('text'); t.textContent = '';
+    t.classList.toggle('rahmen', !!k.rahmen);
+    ['Titelseite', 'Vorspann', 'Impressum'].forEach(n => t.classList.toggle(n.toLowerCase(), !!k.rahmen && k.titel === n));
     clearSel();
     (k.text || '').split(/\n\s*\n/).forEach(par => {
       const tx = par.trim();
@@ -544,6 +570,7 @@
 
   /* ---------- Dialog ---------- */
   function openSheet(satz, note) {
+    if (buch.kapitel[kapIdx].rahmen) { clearSel(); toast('Änderungen an diesem Teil bitte Bolla im Chat sagen'); return; }
     curMarkId = null;
     curNoteId = note ? note.id : null;
     $('sheetTitel').textContent = note ? 'Gemerkter Hinweis' : 'Satz markieren';
