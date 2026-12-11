@@ -14,7 +14,7 @@ from job_status import report
 from playwright.sync_api import sync_playwright
 
 B = "/mnt/d/OneDrive/Dokumente/Office/7. Klassen/"
-SUCHE = {"Petersen, Mika Levin": "Petersen, Mika"}  # ggf. Doppelvorname kuerzen
+SUCHE = {}  # 11.12.: Anzeigename ist "Petersen, Mika" (ohne Zweitnamen), per Suche geprueft
 JOBS = {
     "mi": [
         ("Szameitat, Jacob",
@@ -25,7 +25,7 @@ JOBS = {
          [B + "7b/Kurs II/Happy Birthday Oscar 15.07.26.mp4", B + "7b/Kurs II/🔥🎂 Oscar Cowbell Drop Birthday 🔔🎧.mp4"]),
     ],
     "do": [
-        ("Petersen, Mika Levin",
+        ("Petersen, Mika",
          "🥳 Alles Gute zum Geburtstag, Mika! Zwei Songs, einer mit Phonk-Drop. Download klicken, Boxen an, los geht's 🔥🎧",
          [B + "7a/Kurs II/Happy Birthday Mika 14.01.26.mp4", B + "7a/Kurs II/🔥🎂 Mika Phonk Birthday Drop 🔔🎧.mp4"]),
         ("Wagner, Annika",
