@@ -958,6 +958,7 @@ body.theme-ballons { /* 🎂 Geburtstage: helle Ballon-Trauben am Himmel */
           <div class="nav-item" data-page="ki-news"><span class="icon">🧠</span><span>KI-News & Events</span></div>
           <div class="nav-item" data-page="bildgen"><span class="icon">🍌</span><span>BildGen</span></div>
           <div class="nav-item" data-page="suno"><span class="icon">🎵</span><span>Bolla Songs</span></div>
+          <div class="nav-item" data-page="klassensong"><span class="icon">🎄</span><span>Klassensong</span></div>
           <div class="nav-item" data-page="fotoanalyse"><span class="icon">🔍</span><span>Foto-Analyse</span></div>
           <div class="nav-item" data-page="kiforum"><span class="icon">🧠</span><span>KI-Forum</span></div>
         </div>
@@ -3972,6 +3973,87 @@ body.theme-ballons { /* 🎂 Geburtstage: helle Ballon-Trauben am Himmel */
         <div id="suno-output" style="display:none"></div>
       </div><!-- end page-suno -->
 
+      <!-- 🎄 KLASSENSONG -->
+      <div class="page" id="page-klassensong" style="--card:#262050;--card2:#1b1740">
+        <div style="max-width:980px;margin:0 auto">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+            <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#16a34a,#dc2626);display:flex;align-items:center;justify-content:center;font-size:24px">🎄</div>
+            <div>
+              <div style="font-size:19px;font-weight:700;color:var(--bright)">Klassensong — weihnachtliche Klassenhymne live</div>
+              <div style="font-size:14px;color:var(--dim)">Klasse eintragen · Stil-Wünsche der Schüler · Zuruf-Wörter sammeln · Hymne bauen · in Suno einfügen</div>
+            </div>
+            <button onclick="ksReset()" style="margin-left:auto;background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--dim);padding:8px 14px;cursor:pointer;font-size:14px">🗑️ Neue Klasse</button>
+          </div>
+
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px">
+            <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;margin-bottom:12px">
+              <div>
+                <label style="font-size:14px;color:var(--dim);display:block;margin-bottom:4px">Klasse</label>
+                <input id="ks-klasse" type="text" placeholder="z.B. 7b" style="background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 11px;font-size:15px;outline:none;font-family:inherit;width:100%;box-sizing:border-box">
+              </div>
+              <div>
+                <label style="font-size:14px;color:var(--dim);display:block;margin-bottom:4px">🎛️ Stil-Wünsche der Schüler <span style="color:var(--accent);font-style:italic">(frei, auch wild mischen)</span></label>
+                <input id="ks-wuensche" type="text" placeholder="z.B. Phonk mit Pop, Country und Jodler" style="background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 11px;font-size:15px;outline:none;font-family:inherit;width:100%;box-sizing:border-box">
+              </div>
+            </div>
+            <div style="margin-bottom:6px">
+              <label style="font-size:14px;color:var(--dim);display:block;margin-bottom:4px">💬 Wörter, die im Text vorkommen sollen <span style="color:var(--accent);font-style:italic">(Zuruf: tippen + Enter, mehrere mit Komma)</span></label>
+              <input id="ks-wort" type="text" autocomplete="off" placeholder="Wort eintippen und Enter …" onkeydown="ksWortKey(event)" style="background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 11px;font-size:15px;outline:none;font-family:inherit;width:100%;box-sizing:border-box">
+            </div>
+            <div id="ks-chips" style="display:flex;flex-wrap:wrap;gap:8px;min-height:38px;margin:10px 0 14px"></div>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+              <div style="display:flex;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+                <button id="ks-lang-de" onclick="ksLang('de')" style="padding:9px 14px;border:none;cursor:pointer;font-size:14px;font-weight:600;background:var(--accent);color:white">🇩🇪 Deutsch</button>
+                <button id="ks-lang-en" onclick="ksLang('en')" style="padding:9px 14px;border:none;cursor:pointer;font-size:14px;font-weight:600;background:transparent;color:var(--dim)">🇬🇧 English</button>
+              </div>
+              
+              <button id="ks-btn" onclick="ksGenerate()" style="background:linear-gradient(135deg,#16a34a,#dc2626);border:none;border-radius:8px;color:white;font-weight:700;font-size:16px;padding:11px 26px;cursor:pointer;box-shadow:0 2px 12px rgba(22,163,74,0.4)">🎄 Hymne bauen</button>
+              <span id="ks-status" style="font-size:14px;color:var(--dim)"></span>
+            </div>
+            <div id="ks-prog" style="display:none;margin-top:12px;height:6px;background:var(--card);border:1px solid var(--border);border-radius:4px;overflow:hidden"><div id="ks-prog-bar" style="height:100%;width:0%;background:linear-gradient(135deg,#16a34a,#dc2626);transition:width .6s ease-out"></div></div>
+          </div>
+
+          <div id="ks-result" style="display:none">
+            <div id="ks-warn" style="display:none;margin-bottom:12px;padding:10px 14px;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.4);border-radius:8px;font-size:14px;color:#fbbf24"></div>
+            <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:16px">
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <span style="font-size:15px;font-weight:700;color:var(--bright)">🏷️ Titel</span>
+                <button onclick="ksCopy('ks-title')" style="background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--dim);padding:4px 12px;cursor:pointer;font-size:14px">📋 Kopieren</button>
+              </div>
+                  <div id="ks-title" style="font-size:17px;font-weight:700;color:var(--bright)"></div></div>
+                <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <span style="font-size:15px;font-weight:700;color:var(--bright)">🎛️ Style Prompt</span>
+                <button onclick="ksCopy('ks-style')" style="background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--dim);padding:4px 12px;cursor:pointer;font-size:14px">📋 Kopieren</button>
+              </div>
+                  <div id="ks-style" style="font-size:15px;color:var(--accent);font-style:italic;line-height:1.6"></div></div>
+                <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px" id="ks-exclude-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <span style="font-size:15px;font-weight:700;color:var(--bright)">🚫 Exclude Styles</span>
+                <button onclick="ksCopy('ks-exclude')" style="background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--dim);padding:4px 12px;cursor:pointer;font-size:14px">📋 Kopieren</button>
+              </div>
+                  <div id="ks-exclude" style="font-size:15px;color:var(--dim);line-height:1.6"></div>
+                  <div style="font-size:13px;color:var(--dim);margin-top:6px">Suno: Custom Mode → Advanced Options → „Exclude Styles"</div></div>
+                <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px">
+                  <div style="font-size:15px;font-weight:700;color:var(--bright);margin-bottom:8px">🔄 Verbessern</div>
+                  <div style="display:flex;gap:8px"><input id="ks-feedback" type="text" placeholder="z.B. mehr Jodler, kürzerer Refrain …" onkeydown="if(event.key==='Enter')ksGenerate(true)" style="flex:1;background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 11px;font-size:15px;outline:none;font-family:inherit">
+                  <button onclick="ksGenerate(true)" style="background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 14px;cursor:pointer;font-size:14px;white-space:nowrap">🔄 Neu</button></div>
+                  <div style="font-size:13px;color:var(--dim);margin-top:6px">Neue Zuruf-Wörter einfach oben ergänzen und „Hymne bauen" — die letzte Fassung wird als Basis genommen.</div>
+                </div>
+              </div>
+              <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <span style="font-size:15px;font-weight:700;color:var(--bright)">🎤 Lyrics</span>
+                <button onclick="ksCopy('ks-lyrics')" style="background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--dim);padding:4px 12px;cursor:pointer;font-size:14px">📋 Kopieren</button>
+              </div>
+                <pre id="ks-lyrics" style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:15px;line-height:1.85;color:var(--text)"></pre></div>
+            </div>
+          </div>
+        </div>
+      </div><!-- end page-klassensong -->
+
       <!-- FOTO-ANALYSE -->
       <div class="page" id="page-fotoanalyse">
         <div style="max-width:1100px;margin:0 auto;padding:16px">
@@ -5018,6 +5100,7 @@ let _clipEditing = false;
 // Seiten ohne Eintrag behalten die Standard-Wolkenkratzer-Silhouette.
 const PAGE_THEMES = {
   'suno':       'musik',     // 🎵 Bolla Songs
+  'klassensong': 'musik',    // 🎄 Klassensong
   'gluecksrad': 'buehne',    // 🎡 Musik-Quiz
   'ki-buch':    'buch',      // 📖 AURORA (Buch I, archiviert)
   'aurora2':    'buch',      // 📖 AURORA II
@@ -5494,7 +5577,7 @@ function openSectionForPage(page) {
     dashboard: 'start', bolla: 'start', wetter: 'start',
     schule: 'arbeit', korrektur: 'arbeit', differenzierung: 'arbeit', entschaerfer: 'arbeit', gluecksrad: 'arbeit', schuljahr2627: 'arbeit', kalender: 'arbeit', email: 'arbeit', clipboard: 'arbeit', board: 'arbeit', projekte: 'arbeit', 'ki-workshop': 'arbeit', urlaub: 'arbeit',
     robin: 'familie', geburtstage: 'familie', tonies: 'archiv',
-    'ki-news': 'kreativ', 'ki-buch': 'kreativ', aurora2: 'kreativ', bildgen: 'kreativ', suno: 'kreativ', fotoanalyse: 'kreativ', kiforum: 'kreativ',
+    'ki-news': 'kreativ', 'ki-buch': 'kreativ', aurora2: 'kreativ', bildgen: 'kreativ', suno: 'kreativ', klassensong: 'kreativ', fotoanalyse: 'kreativ', kiforum: 'kreativ',
     localserver: 'system', system: 'system', claudecode: 'system', surface: 'system', redesigns: 'system', brain: 'system',
     archiv: 'archiv'
   };
@@ -5640,6 +5723,7 @@ async function initNavDrag() {
     'tonies': 'nav-section-items-archiv',
     'bildgen': 'nav-section-items-kreativ',
     'suno': 'nav-section-items-kreativ',
+    'klassensong': 'nav-section-items-kreativ',
     'fotoanalyse': 'nav-section-items-kreativ',
     'kiforum': 'nav-section-items-kreativ',
     'localserver': 'nav-section-items-system',
@@ -18411,6 +18495,96 @@ function sunoReset() {
   if (_cim) { _cim.style.display = 'none'; _cim.innerHTML = ''; }
   sunoPubLang('de');
 }
+
+// ===== 🎄 Klassensong =====
+let ksWords = [], ksLangSel = 'de', ksLastLyrics = '', ksStatusMap = {};
+function ksSave() { try { localStorage.setItem('ksState', JSON.stringify({k: document.getElementById('ks-klasse').value, w: document.getElementById('ks-wuensche').value, words: ksWords})); } catch(e){} }
+function ksLoad() { try { const d = JSON.parse(localStorage.getItem('ksState')||'{}'); if (d.k) document.getElementById('ks-klasse').value = d.k; if (d.w) document.getElementById('ks-wuensche').value = d.w; ksWords = d.words || []; ksRenderChips(); } catch(e){} }
+function ksRenderChips() {
+  const box = document.getElementById('ks-chips');
+  if (!box) return;
+  if (!ksWords.length) { box.innerHTML = '<span style="font-size:14px;color:var(--dim);align-self:center">Noch keine Wörter — die Klasse ruft, du tippst.</span>'; return; }
+  box.innerHTML = ksWords.map((w, i) => {
+    const st = ksStatusMap[w];
+    const col = st === 'ok' ? '#22c55e' : st === 'fehlt' ? '#ef4444' : st === 'aus' ? '#f59e0b' : 'var(--border)';
+    const mark = st === 'ok' ? '✓ ' : st === 'fehlt' ? '✗ ' : st === 'aus' ? '⊘ ' : '';
+    return '<span style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;background:var(--card);border:1.5px solid ' + col + ';border-radius:20px;font-size:15px;color:var(--bright)">' + mark + ksEsc(w) + '<span onclick="ksDelWort(' + i + ')" style="cursor:pointer;color:var(--dim);font-size:16px;line-height:1" title="Entfernen">×</span></span>';
+  }).join('');
+}
+function ksEsc(t) { return String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function ksWortKey(e) {
+  if (e.key !== 'Enter' && e.key !== ',') return;
+  e.preventDefault();
+  const inp = document.getElementById('ks-wort');
+  inp.value.split(',').map(x => x.trim()).filter(Boolean).forEach(w => { if (!ksWords.some(x => x.toLowerCase() === w.toLowerCase())) ksWords.push(w); });
+  inp.value = ''; ksRenderChips(); ksSave();
+}
+function ksDelWort(i) { delete ksStatusMap[ksWords[i]]; ksWords.splice(i, 1); ksRenderChips(); ksSave(); }
+function ksLang(l) {
+  ksLangSel = l;
+  document.getElementById('ks-lang-de').style.cssText += l === 'de' ? ';background:var(--accent);color:white' : ';background:transparent;color:var(--dim)';
+  document.getElementById('ks-lang-en').style.cssText += l === 'en' ? ';background:var(--accent);color:white' : ';background:transparent;color:var(--dim)';
+}
+function ksReset() {
+  ksWords = []; ksStatusMap = {}; ksLastLyrics = '';
+  ['ks-klasse','ks-wuensche','ks-wort','ks-feedback'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('ks-result').style.display = 'none';
+  document.getElementById('ks-status').textContent = '';
+  ksRenderChips(); ksSave();
+}
+function ksCopy(id) {
+  const el = document.getElementById(id);
+  navigator.clipboard.writeText(el.textContent || '').then(() => {
+    document.querySelectorAll('[onclick="ksCopy(\'' + id + '\')"]').forEach(b => { const o = b.textContent; b.textContent = '✅ Kopiert'; setTimeout(() => b.textContent = o, 1800); });
+  });
+}
+async function ksGenerate(mitFeedback) {
+  const wInp = document.getElementById('ks-wort');
+  if (wInp.value.trim()) ksWortKey({key:'Enter', preventDefault(){}});
+  const klasse = document.getElementById('ks-klasse').value.trim();
+  const btn = document.getElementById('ks-btn'), status = document.getElementById('ks-status');
+  const feedback = mitFeedback ? document.getElementById('ks-feedback').value.trim() : '';
+  const schnell = false;
+  btn.disabled = true; btn.style.opacity = '0.5';
+  const t0 = Date.now();
+  status.textContent = '⏳ Bolla textet …';
+  const tmr = setInterval(() => { status.textContent = '⏳ Bolla textet … ' + Math.round((Date.now()-t0)/1000) + ' s'; }, 1000);
+  const pw = document.getElementById('ks-prog'), pb = document.getElementById('ks-prog-bar');
+  pw.style.display = 'block'; pb.style.width = '0%'; pb.style.background = 'linear-gradient(135deg,#16a34a,#dc2626)';
+  const ptm = setInterval(() => { pb.style.width = (92 * (1 - Math.exp(-(Date.now()-t0)/1000/(schnell?20:45)))).toFixed(1) + '%'; }, 500);
+  ksSave();
+  try {
+    const res = await fetch(API + '/api/klassensong/generate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
+      klasse, wuensche: document.getElementById('ks-wuensche').value.trim(), woerter: ksWords, sprache: ksLangSel, schnell, feedback, prev_lyrics: ksLastLyrics })});
+    const d = await res.json();
+    if (d.error) throw new Error(d.error);
+    ksLastLyrics = d.lyrics || '';
+    document.getElementById('ks-title').textContent = d.title || '';
+    document.getElementById('ks-style').textContent = d.style || '';
+    document.getElementById('ks-exclude').textContent = d.exclude || '';
+    document.getElementById('ks-exclude-box').style.display = d.exclude ? '' : 'none';
+    document.getElementById('ks-lyrics').textContent = ksLastLyrics;
+    ksStatusMap = {};
+    (d.enthalten||[]).forEach(w => ksStatusMap[w] = 'ok'); (d.fehlend||[]).forEach(w => ksStatusMap[w] = 'fehlt'); (d.ausgelassen||[]).forEach(w => ksStatusMap[w] = 'aus');
+    ksRenderChips();
+    const warn = document.getElementById('ks-warn'), msgs = [];
+    if ((d.fehlend||[]).length) msgs.push('⚠️ Noch nicht im Text: ' + d.fehlend.join(', ') + ' — „Hymne bauen" nochmal, oder unten bei „Verbessern" nachschärfen.');
+    if ((d.ausgelassen||[]).length) msgs.push('⊘ Bewusst weggelassen (nicht schultauglich): ' + d.ausgelassen.join(', '));
+    warn.innerHTML = msgs.map(ksEsc).join('<br>'); warn.style.display = msgs.length ? 'block' : 'none';
+    document.getElementById('ks-result').style.display = 'block';
+    document.getElementById('ks-feedback').value = '';
+    status.textContent = '✅ Fertig in ' + Math.round((Date.now()-t0)/1000) + ' s (' + (d.modell === 'haiku' ? 'schnell' : 'gut') + ')';
+    pb.style.width = '100%';
+  } catch(e) {
+    status.textContent = '❌ ' + e.message; pb.style.background = '#ef4444';
+  } finally {
+    clearInterval(tmr); clearInterval(ptm);
+    btn.disabled = false; btn.style.opacity = '1';
+    setTimeout(() => { pw.style.display = 'none'; }, 900);
+  }
+}
+document.addEventListener('DOMContentLoaded', ksLoad);
+if (document.readyState !== 'loading') ksLoad();
 function sunoCopy(id) {
   const el = document.getElementById(id);
   navigator.clipboard.writeText(el.textContent || el.innerText).then(() => {

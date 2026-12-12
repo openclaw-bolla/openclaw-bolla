@@ -17,7 +17,7 @@ log_w() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >> "$WATCHDOG_LOG"; }
 # binden. Falls durch einen Reboot-Race (@reboot vs. Watchdog) dennoch mehrere
 # mission_control_api.py-Prozesse existieren, behalten wir den echten Port-Inhaber
 # und killen die überzähligen — verhindert Kernel-Round-Robin → "Failed to fetch".
-mapfile -t PIDS < <(pgrep -f "mission_control_api.py")
+mapfile -t PIDS < <(pgrep -f "^python3 /home/bolla/workspace/scripts/mission_control_api.py")
 LISTENER=$(ss -tlnp 2>/dev/null | grep ':18790 ' | grep -oP 'pid=\K[0-9]+' | head -1)
 
 # Fall A: gar kein Prozess → neu starten

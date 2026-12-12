@@ -12072,6 +12072,124 @@ Gib deine Antwort als JSON zurück (kein Markdown, nur reines JSON):
                 except Exception as e:
                     _write_ka(json.dumps({"error": f"Antwort konnte nicht verarbeitet werden: {e}"}).encode())
 
+            elif self.path == "/api/klassensong/generate":
+                # 🎄 Klassensong (Chris 12.12.2026): weihnachtliche Klassenhymne live im Unterricht.
+                # Eingaben: klasse, wuensche (Stil-Wuensche der Schueler), woerter (Pflichtwoerter), sprache, schnell, feedback, prev_lyrics.
+                import subprocess, shutil, time as _tk, re as _rk
+                klasse = (body.get("klasse") or "").strip()
+                wuensche = (body.get("wuensche") or "").strip()
+                woerter = [w.strip() for w in (body.get("woerter") or []) if str(w).strip()]
+                sprache = body.get("sprache", "de")
+                schnell = bool(body.get("schnell", False))
+                feedback = (body.get("feedback") or "").strip()
+                prev_lyrics = (body.get("prev_lyrics") or "").strip()
+                klasse_gesprochen = _rk.sub(r"(\d+)([a-zA-Z])", lambda m: m.group(1) + " " + m.group(2).upper(), klasse)
+                if sprache == "de":
+                    _zahlwort = {"5": "Fünf", "6": "Sechs", "7": "Sieben", "8": "Acht", "9": "Neun", "10": "Zehn", "11": "Elf", "12": "Zwölf"}
+                    klasse_gesprochen = _rk.sub(r"^(\d+) ", lambda m: _zahlwort.get(m.group(1), m.group(1)) + " ", klasse_gesprochen)
+                lang_line = "auf DEUTSCH" if sprache == "de" else "in ENGLISH"
+                woerter_block = ("PFLICHTWÖRTER (Zuruf der Klasse): " + ", ".join(woerter) + "\n"
+                                 "Jedes dieser Wörter muss WÖRTLICH, exakt in dieser Schreibweise, im gesungenen Text stehen — "
+                                 "natürlich und witzig eingebaut (nicht als Aufzählung), die wichtigsten gern im Refrain. "
+                                 "Ist ein Wort unpassend für eine Schulklasse (vulgär, beleidigend, bloßstellend, eine bestimmte "
+                                 "Person verspottend), lässt du es weg und nennst es im JSON-Feld 'ausgelassen'.\n") if woerter else \
+                                "Keine Pflichtwörter.\n"
+                prompt = f"""Du bist ein professioneller Songwriter für Suno AI. Schreibe {lang_line} eine WEIHNACHTLICHE KLASSENHYMNE für die Klasse {klasse or 'unsere Klasse'} (gesprochen: "{klasse_gesprochen}") am Lessing-Gymnasium, Computerkurs bei Herrn Mandel. Der Song entsteht live im Unterricht, die Klasse hat den Sound und die Wörter selbst bestimmt — er soll sich nach DIESER Klasse anfühlen: Zusammenhalt, gemeinsamer Humor, Weihnachtsstimmung kurz vor den Ferien, augenzwinkernd, mitsingbar.
+
+STIL-WÜNSCHE DER SCHÜLER: {wuensche or 'keine genannt — wähle einen modernen, weihnachtlichen Pop-Sound'}
+Verschmelze alle genannten Stile glaubhaft zu EINEM stimmigen, ungewöhnlichen Sound (Genre-Fusion). Beispiel: "Phonk + Pop + Country" = trap/phonk-Beat mit Country-Gitarre und Pop-Hook. Alle genannten Elemente müssen im Style hörbar angelegt sein.
+JODLER-REGEL: Jodeln ist für Suno ein starkes Alpen-/Volksmusik-/Schlager-Signal und kippt sonst den ganzen Song ins Schlagerige. Wünschen die Schüler einen Jodler, baust du ihn NUR als winzigen Einwurf ein (z. B. "brief yodel ad-libs, buried in the mix, only in the bridge") und NIE als Haupt-Tag; die Genre-Tags (Metal, Rap, K-Pop, Phonk usw.) stehen vorn und bestimmen den Sound.
+WEIHNACHTS-KLANG: Bei harten/modernen Stilen (Metal, Rap, Hip-Hop, Phonk, Trap, K-Pop, EDM, Rock, Punk) KEINE sleigh bells/glockenspiel/Choral-Tags — Weihnachten kommt dort nur über den Text, höchstens ein einziges Tag wie "subtle bells". Bei Pop/Folk/Country/Indie darf eine dezente Weihnachts-Klangfarbe ergänzt werden.
+ANTI-SCHLAGER: Singt die Klasse auf Deutsch, setze bewusst moderne Produktions-Tags und ein Anti-Schlager-Tag in den Style (z. B. "modern production, no folk, no oompah, not schlager"), außer die Schüler wünschen ausdrücklich Schlager.
+{woerter_block}
+{('Der Text soll diese Vorversion nach folgendem Wunsch verbessern: ' + feedback + chr(10) + 'VORVERSION:' + chr(10) + prev_lyrics) if (feedback and prev_lyrics) else ('Vorversion (Pflichtwörter/Stil ggf. neu einarbeiten, sonst gern beibehalten und verbessern):' + chr(10) + prev_lyrics if prev_lyrics else '')}
+
+REGELN: Absolut jugendfrei und familientauglich. Die Klasse wird als Gruppe besungen ("wir"), keine einzelnen Schüler namentlich (außer ein Name steht unter den Pflichtwörtern), keine Kosenamen, keine Zuschreibungen wie zappelig/chaotisch/verträumt, keine Spott-Pointen auf Einzelne. Konkret und bildhaft statt Floskeln; REIM ist das Ziel (AABB oder ABAB), kein Reim-Füllwort ohne Sinn; Zeilen 6-10 Silben, ähnliche Länge innerhalb einer Strophe. Zahlen und Klassenbezeichnung im gesungenen Text ausgeschrieben ({klasse_gesprochen or 'Klasse'}), keine Ziffern. Drei Strophen à 4-6 Zeilen, Refrain 2-4 kurze, einprägsame Zeilen mit Klassennamen als Hook-Anker, Bridge 2-4 Zeilen, insgesamt 220-320 Wörter. Chorus bei jedem Vorkommen wörtlich identisch ausgeschrieben.
+Struktur: [Intro], [Verse 1], [Chorus], [Verse 2], [Chorus], [Verse 3], [Bridge], [Chorus], [Outro]. Jeder Struktur-Tag auf EIGENER Zeile. Bei Verse/Chorus/Bridge/Outro hängst du ' | ' und eine kurze englische Vortragsanweisung (2-4 Wörter) an, z. B. '[Chorus | group vocals, shout-along]'. [Intro] ohne Zusatz. Keine Genre-/Tempo-/Instrumentenangaben im Lyrics-Feld.
+
+STYLE-FELD: Suno-Style-Tags auf Englisch, kommagetrennt, MAX 250 Zeichen, wichtigste Tags zuerst (Genre-Mix, Stimmung, Instrumente, Gesangsstil, Produktion), genau EIN BPM-Wert (z. B. '128bpm'), keine Künstlernamen, keine Songtitel, keine Sätze, keine widersprüchlichen Tags. {'Pflicht: ein Sprach-Tag wie vocals in German.' if sprache == 'de' else ''} Ganz am Ende 3-5 kurze rein visuelle Szene-Tags für das Cover (z. B. snowy classroom, fairy lights, warm golden light, winter window).
+EXCLUDE: 3-5 kurze Tags für Sunos Exclude-Feld, die den Sound vor ungewollten Richtungen schützen. Bei Deutsch ohne ausdrücklichen Schlager-Wunsch IMMER: 'schlager, yodel, accordion, oompah, folk' (yodel nur weglassen, wenn die Klasse Jodeln wünscht — dann nur 'schlager, accordion, oompah'). Bei harten Stilen zusätzlich 'christmas carol, choir'; leer nur, wenn wirklich nichts nötig.
+
+Antworte NUR mit reinem JSON (kein Markdown):
+{{
+  "title": "humorvoller, aber NEUTRALER Songtitel mit passenden Emojis, enthält die Klassenbezeichnung ({klasse or 'Klasse'}) in Ziffernschreibweise. WICHTIG: KEIN einziges der Pflichtwörter im Titel (die Zuruf-Wörter können albern, zweideutig oder heikel sein), nichts Anzügliches, keine Anspielung auf Alkohol/Drogen/Einzelpersonen — der Titel steht später offen auf dem Bildschirm und muss für jede Klasse und Elternschaft tragbar sein; Witz aus Weihnachten/Schule/Klassengemeinschaft/Musikstil",
+  "lyrics": "vollständiger Liedtext mit Struktur-Tags",
+  "style": "Style-Tags",
+  "exclude": "Exclude-Tags",
+  "ausgelassen": ["unpassende Pflichtwörter, sonst leere Liste"]
+}}"""
+                claude_bin = shutil.which("claude") or os.path.expanduser("~/.local/bin/claude")
+                self.send_response(200)
+                self._cors_headers()
+                self.end_headers()
+
+                def _wk(payload):
+                    try:
+                        self.wfile.write(payload); self.wfile.flush(); return True
+                    except (BrokenPipeError, ConnectionResetError):
+                        return False
+
+                def _claude_json(_prompt, _model, _limit):
+                    pr = subprocess.Popen([claude_bin, "-p", "--model", _model, "--output-format", "json", "--safe-mode", _prompt],
+                                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                          stdin=subprocess.DEVNULL, cwd=os.path.expanduser("~"))
+                    t0 = _tk.time()
+                    while pr.poll() is None:
+                        if _tk.time() - t0 > _limit:
+                            pr.kill(); return None, f"Zeitlimit ({_limit}s) überschritten"
+                        if not _wk(b" "):
+                            pr.kill(); return None, "Verbindung getrennt"
+                        _tk.sleep(5)
+                    so, se = pr.communicate()
+                    if pr.returncode != 0:
+                        return None, (se or "claude Fehler")[:300]
+                    try:
+                        raw = json.loads(so).get("result", "").strip()
+                        if raw.startswith("```"):
+                            raw = "\n".join(raw.split("\n")[1:])
+                        if raw.endswith("```"):
+                            raw = raw.rsplit("```", 1)[0]
+                        i0 = raw.find("{")
+                        obj, _ = json.JSONDecoder().raw_decode(raw.strip(), raw.strip().find("{"))
+                        return obj, None
+                    except Exception as e:
+                        return None, f"Antwort nicht lesbar: {e}"
+
+                model = "haiku" if schnell else "sonnet"
+                song, err = _claude_json(prompt, model, 300)
+                if err or not isinstance(song, dict):
+                    _wk(json.dumps({"error": err or "keine Antwort"}).encode()); return
+                ausgel = [a for a in (song.get("ausgelassen") or []) if isinstance(a, str)]
+                def _fehlend(txt):
+                    low = txt.lower()
+                    return [w for w in woerter if w.lower() not in low and w not in ausgel]
+                fehlend = _fehlend(song.get("lyrics", ""))
+                if fehlend:
+                    rp = ("Hier ist ein Songtext. Baue diese Wörter WÖRTLICH (exakt so geschrieben) natürlich und witzig in den "
+                          "gesungenen Text ein: " + ", ".join(fehlend) + ". Sonst den Text so wenig wie möglich ändern; Reim, "
+                          "Silbenzahl, Struktur-Tags und identische Chorus-Wiederholungen beibehalten. Antworte NUR mit JSON "
+                          "{\"lyrics\": \"...\"}.\n\n" + song.get("lyrics", ""))
+                    fix, err2 = _claude_json(rp, "sonnet" if not schnell else "haiku", 180)
+                    if isinstance(fix, dict) and fix.get("lyrics"):
+                        song["lyrics"] = fix["lyrics"]
+                        fehlend = _fehlend(song["lyrics"])
+                _tl = (song.get("title") or "").lower()
+                if woerter and any(w.lower() in _tl for w in woerter):
+                    tp = ("Schreibe einen humorvollen, aber NEUTRALEN Songtitel mit Emojis für eine weihnachtliche Klassenhymne der Klasse "
+                          + (klasse or "unserer Klasse") + " (Ziffernschreibweise der Klasse im Titel). Der Titel darf KEINES dieser Wörter enthalten: "
+                          + ", ".join(woerter) + ". Nichts Anzügliches, keine Anspielung auf Alkohol/Drogen/Einzelpersonen. Witz aus Weihnachten/Schule/Klassengemeinschaft"
+                          + (" oder dem Musikstil: " + wuensche if wuensche else "") + ". Antworte NUR mit JSON {\"title\": \"...\"}.")
+                    tfix, _e3 = _claude_json(tp, "haiku", 90)
+                    if isinstance(tfix, dict) and tfix.get("title") and not any(w.lower() in tfix["title"].lower() for w in woerter):
+                        song["title"] = tfix["title"]
+                if sprache == "de" and song.get("style") and not any(m in song["style"].lower() for m in ("in german", "german vocals", "german lyrics")):
+                    song["style"] = song["style"].rstrip(", ") + ", vocals in German"
+                song["fehlend"] = fehlend
+                song["ausgelassen"] = ausgel
+                song["enthalten"] = [w for w in woerter if w not in fehlend and w not in ausgel]
+                song["modell"] = model
+                _wk(json.dumps(song, ensure_ascii=False).encode())
+
             elif self.path == "/api/suno/style-suggest":
                 # Stil-Hinweis per KI vorschlagen — Chris will die Stärke des Style-Prompts
                 # nicht selbst formulieren müssen, nur Thema + Zielaltersgruppe angeben.
