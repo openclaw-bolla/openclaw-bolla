@@ -18,3 +18,4 @@ Budget-Sperre: scripts/budget_guard.sh (Wochen-Verbrauch Mi 50 / Do 60 / Fr 70 %
 - 21.10. abends: AURORA-II-Karte (Karte 1), Halbkreis-Fächer + Autoplay (assets/cards.js?v=3 — bei Änderungen v hochzählen in build_home.py!), alles LIVE, am Duo (adb 192.168.178.20:5555) geprüft.
 - Offen: Unterseiten neu (2. Schritt), Song/Streaming-Link auf /aurora2/ sobald fertig.
 - cards.js jetzt v=3: Wheel wrappt, Überlappung stärker (R=.64W, 28°)
+- 14.12.2026: /aurora2 + /en/aurora2 + Startseitenkarte auf "Buch ist erschienen" umgebaut (kein "Trailer"/"Jahreswechsel" mehr; Untertitel-Zeile; Block "AURORA II ist da" mit Knopf "AURORA II lesen" = Amazon-SUCHLINK als Übergang, ersetzen sobald ASIN/Produktseite existiert, in build_aurora2.py soon_b1h). Deployed + live geprüft. Backups: backups/chrismandel-site_vor_buchda_20261214, build_*.py.bak_20261214. Videos/YT-IDs unverändert; Endkarte ohne Termin.
