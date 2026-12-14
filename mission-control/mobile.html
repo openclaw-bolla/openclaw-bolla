@@ -1798,6 +1798,14 @@ async function loadNotizVerlauf() {
 // ===== SOS =====
 let _sosLat = null, _sosLon = null, _sosContacts = [];
 
+// Medikamente: je Zeile der Name fett (Text vor der ersten Dosierung); "Stand ..."-Zeile und Überschriften normal
+function sosFmtMed(val) {
+  return String(val || '').split('\n').map(l => {
+    const m = l.match(/^([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß\-]*)(\s+\d.*)$/);
+    return (m && m[1] !== 'Stand') ? `<b>${esc(m[1])}</b>${esc(m[2])}` : esc(l);
+  }).join('\n');
+}
+
 async function loadSOS() {
   // Load contacts & medical info
   try {
@@ -1831,7 +1839,7 @@ async function loadSOS() {
       ? medRows.map(([ic, label, val]) =>
           `<div style="display:flex;gap:10px;padding:6px 0;border-bottom:0.5px solid var(--sep)">
             <span style="font-size:18px;flex-shrink:0">${ic}</span>
-            <div><div style="font-size:12px;color:var(--text3)">${esc(label)}</div><div style="font-size:15px">${esc(val)}</div></div>
+            <div><div style="font-size:12px;color:var(--text3)">${esc(label)}</div><div style="font-size:15px;white-space:pre-line">${label === 'Medikamente' ? sosFmtMed(val) : esc(val)}</div></div>
           </div>`).join('')
       : '<div style="color:var(--text3);font-size:14px">Infos in config/sos_contacts.json eintragen</div>';
   } catch (e) { /* ignore */ }
