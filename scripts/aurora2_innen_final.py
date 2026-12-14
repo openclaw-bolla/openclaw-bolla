@@ -52,8 +52,8 @@ TITEL = D.get("titel", "AURORA")
 FB = "/home/bolla/workspace/fonts/ebgaramond"
 pdfmetrics.registerFont(TTFont("EBG",   f"{FB}/EBGaramond-Regular.ttf"))
 pdfmetrics.registerFont(TTFont("EBG-I", f"{FB}/EBGaramond-Italic.ttf"))
-pdfmetrics.registerFont(TTFont("EBG-B", f"{FB}/EBGaramond-Bold.ttf"))
-pdfmetrics.registerFont(TTFont("EBG-BI",f"{FB}/EBGaramond-BoldItalic.ttf"))
+pdfmetrics.registerFont(TTFont("EBG-B", "/home/bolla/workspace/fonts/ebgaramond_fix/EBGaramond-Bold.ttf"))
+pdfmetrics.registerFont(TTFont("EBG-BI","/home/bolla/workspace/fonts/ebgaramond_fix/EBGaramond-BoldItalic.ttf"))
 import reportlab.rl_config as _rl
 _rl.canvas_basefontname = "EBG"
 pdfmetrics.registerFontFamily("EBG", normal="EBG", bold="EBG-B",
@@ -66,32 +66,51 @@ def hyphenate(text):
     """Soft-Hyphens in Wörter >= 5 Buchstaben einfügen (reportlab trennt daran)."""
     def repl(m):
         w = m.group(0)
+        if re.match(r"[A-ZÄÖÜ]{3,}", w):   # Versalien-Wörter/AURORA(s) nicht trennen
+            return w
         return _dic.inserted(w, hyphen=SHY) if len(w) >= 6 else w
     return re.sub(r"[A-Za-zÀ-ÿ]+", repl, text)
 
 def md_inline(text):
     """*em* -> <i>, escape, dann Silbentrennung. Erhält reportlab-Markup-Sicherheit."""
-    text = html.escape(text)
+    # Typografie-Normalisierung (nur Darstellung, Quelltext bleibt unverändert)
+    text = text.replace("'", "\u2019")                                   # ASCII-Apostroph -> typografisch
+    text = re.sub(r"`([^`\n]+)`", r"*\1*", text)                         # Code in Backticks -> kursiv (Regel: Kursiv = Code/Logs)
+    text = re.sub(r'(\u201e[^\u201e\u201c"\n]*)"', "\\1\u201c", text)    # „…" -> „…“
+    text = re.sub(r"(\d) (Uhr|Min\.|Std\.|Sek\.)", "\\1\u00a0\\2", text)  # Uhrzeit/Einheit nicht trennen
+    text = re.sub(r"\b(Dr\.|Nr\.|§) (?=[A-ZÄÖÜ\d])", "\\1\u00a0", text)   # Dr. Name, Nr. 5, § 9
+    text = re.sub(r"\b([A-ZÄÖÜ]\.) (?=[A-ZÄÖÜ][a-zäöüß])", "\\1\u00a0", text)  # Initial + Nachname (T. Dreyer)
+    text = html.escape(text).replace("\n", "<br/>")
     text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
     text = re.sub(r"\*(.+?)\*", r"<i>\1</i>", text)
     # Silbentrennung nur auf Textteile, nicht auf Tags: split an < >
     out, i = [], 0
     for part in re.split(r"(<[^>]+>)", text):
         out.append(part if part.startswith("<") else hyphenate(part))
-    return "".join(out)
+    res = "".join(out)
+    res = re.sub(r" <(i|b)>", r"<\1> ", res)   # Leerzeichen vor Kursiv nach innen (reportlab verlor es nach Silbentrennung)
+    return res
 
 # ---------------------------------------------------------------- Seitenmaße
 PW, PH = 139.7*mm, 215.9*mm
 M_TOP, M_BOT = 16*mm, 17*mm
-M_GUT, M_OUT = 19*mm, 13*mm         # Bundsteg innen / außen
+M_GUT, M_OUT = 21.0*mm, 11.0*mm      # Bundsteg innen (KDP 555 S.: min 19,05) / außen; Textbreite unverändert
 FW = PW - M_GUT - M_OUT
 FH = PH - M_TOP - M_BOT
 
 # ---------------------------------------------------------------- Stile
+_pyp_iter = pyphen.Pyphen(lang=CFG["hyph"]).iterate
+def _hyphenator(word):
+    """reportlab-Trennung: Versalien-Wörter (AURORA, AURORAs, GROSSSCHRIFT) nie trennen."""
+    if re.match(r"[A-ZÄÖÜ]{3,}", word):
+        return iter(())
+    return _pyp_iter(word)
 body = ParagraphStyle("body", fontName="EBG", fontSize=11, leading=14.5,
                       alignment=TA_JUSTIFY, firstLineIndent=5*mm,
-                      spaceBefore=0, spaceAfter=0, hyphenationLang=CFG["hyph"])
-body0 = ParagraphStyle("body0", parent=body, firstLineIndent=0)   # 1. Absatz
+                      spaceBefore=0, spaceAfter=0, hyphenationLang=_hyphenator)
+body0 = ParagraphStyle("body0", parent=body, firstLineIndent=0)
+screen = ParagraphStyle("screen", parent=body, firstLineIndent=0, leftIndent=5*mm)   # Auroras Tipptext (ganz fett): Blockeinzug, Folgezeilen fluchten
+quote = ParagraphStyle("quote", parent=body, firstLineIndent=0, leftIndent=5*mm, spaceBefore=2, spaceAfter=2)   # 1. Absatz
 scene = ParagraphStyle("scene", parent=body, alignment=TA_CENTER,
                        firstLineIndent=0, spaceBefore=6, spaceAfter=6)
 chno  = ParagraphStyle("chno", fontName="EBG", fontSize=11, leading=14,
@@ -129,11 +148,15 @@ def paras(text, style_first=body0, style_rest=body):
         if not blk:
             continue
         if blk == "---":
-            flow.append(Paragraph("✳", scene)); first = True; continue
+            flow.append(Paragraph("·&nbsp;&nbsp;·&nbsp;&nbsp;·", scene)); first = True; continue
         if blk.startswith("## "):
             flow.append(Paragraph(md_inline(blk[3:].strip()), subhead))
             first = True; continue   # 1. Absatz nach Zwischenüberschrift bündig
-        blk = blk.replace("\n", "<br/>")
+        if blk.startswith(">"):   # Zitat-/Formularblock: "> "-Marker weg, eingerückt, ohne Erstzeileneinzug
+            blk = "\n".join(re.sub(r"^>\s?", "", l) for l in blk.split("\n"))
+            flow.append(Paragraph(md_inline(blk), quote)); first = False; continue
+        if "\n" in blk or re.fullmatch(r"\*\*[^*]+\*\*", blk):   # Mehrzeiler (Listen/Logs/Formulare) und ganz fette Tipptext-Zeilen: Blockeinzug, alle Zeilen fluchten
+            flow.append(Paragraph(md_inline(blk), screen)); first = False; continue
         flow.append(Paragraph(md_inline(blk), style_first if first else style_rest))
         first = False
     _ps=[f for f in flow if isinstance(f, Paragraph)]
