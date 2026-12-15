@@ -160,3 +160,9 @@ def mc_meldung(job_id, title, text, status=None):
     if status is None:
         status = "fehler" if t[:2] in ("⚠️", "❌", "⚠") or t.startswith("⚠") else ("ok" if t.startswith("✅") else "aktion")
     report(job_id, title, status, t[:700])
+    if status in ("fehler", "aktion"):  # Chris 15.12.2026: zusaetzlich kurzer WhatsApp-Hinweis
+        try:
+            import subprocess
+            subprocess.run(["/usr/bin/python3", "/home/bolla/workspace/scripts/wa_notify.py", f"🐾 MP: {title} – bitte in MP-Jobs nachsehen."], timeout=60)
+        except Exception:
+            pass

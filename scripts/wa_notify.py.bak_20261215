@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""WhatsApp-Hinweis an Chris (Chat 'Du', +49 178 6801513) über WhatsApp Desktop am Studio.
+Aufruf: wa_notify.py "kurzer Text". Öffnet Chat per Deep-Link, löst 'Senden' per UI Automation aus
+(SendKeys/Enter funktioniert in WhatsApp NICHT - getestet 15.12.2026)."""
+import sys, subprocess, urllib.parse, tempfile, os
+NR = "491786801513"
+import json, datetime
+from pathlib import Path
+Q = Path("/home/bolla/workspace/config/wa_queue.json")
+PS = r'''
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+Start-Process 'URLX'
+Start-Sleep -Seconds 3
+$A=[System.Windows.Automation.AutomationElement]
+$c=New-Object System.Windows.Automation.PropertyCondition($A::NameProperty,'WhatsApp')
+$done='kein Senden-Button'
+for($i=0;$i -lt 15 -and $done -ne 'gesendet';$i++){
+foreach($w in $A::RootElement.FindAll('Children',$c)){
+ if($w.Current.ClassName -ne 'Chrome_WidgetWin_1'){continue}
+ $bc=New-Object System.Windows.Automation.AndCondition((New-Object System.Windows.Automation.PropertyCondition($A::NameProperty,'Senden')),(New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)))
+ $b=$w.FindFirst('Descendants',$bc)
+ if($b){ $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $done='gesendet' }
+}
+if($done -ne 'gesendet'){Start-Sleep -Seconds 1}
+}
+if($done -eq 'gesendet'){
+ Start-Sleep -Seconds 2
+ foreach($w in $A::RootElement.FindAll('Children',$c)){
+  try{ $w.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }catch{}
+ }
+}
+Write-Output $done
+'''
+def q_load(): return json.loads(Q.read_text()) if Q.exists() else []
+def q_save(x): Q.write_text(json.dumps(x, ensure_ascii=False))
+
+def senden(text):
+    url = "whatsapp://send?phone=%s&text=%s" % (NR, urllib.parse.quote(text))
+    ps = PS.replace("URLX", url)
+    f = tempfile.NamedTemporaryFile("w", suffix=".ps1", delete=False, encoding="utf-8-sig"); f.write(ps); f.close()
+    try:
+        wp = subprocess.check_output(["wslpath","-w",f.name]).decode().strip()
+        r = subprocess.run(["/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",wp],capture_output=True,text=True,timeout=90)
+        return "gesendet" in r.stdout
+    except Exception:
+        return False
+    finally:
+        os.unlink(f.name)
+
+if len(sys.argv) > 1 and sys.argv[1] == "--flush":
+    rest = [t for t in q_load() if not senden(t)]
+    q_save(rest); print("offen:", len(rest)); sys.exit(0)
+text = " ".join(sys.argv[1:]).strip()
+if not text: sys.exit("kein Text")
+if senden(text): print("gesendet")
+else:
+    q = q_load(); q.append(text); q_save(q); print("nicht gesendet - in Warteschlange (Retry per Cron)"); sys.exit(1)

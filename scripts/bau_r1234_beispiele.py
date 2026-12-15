@@ -2,7 +2,7 @@ import re,json,collections
 from docx import Document
 from docx.shared import Pt,Cm
 D='/home/bolla/workspace/scratch/aurora_samstag_figurenpass_20261011/'
-OUT='/mnt/d/OneDrive/Dokumente/Bolla/AURORA II/r1,2,3,4 Kapitel 1-24.docx'
+OUT='/mnt/d/OneDrive/Dokumente/Bolla/AURORA II/1_Manuskript_und_Analyse/r1,2,3,4 Kapitel 1-24.docx'
 kap=json.load(open('/home/bolla/workspace/data/aurora2.json'))['kapitel']
 ch=open(D+'changes.md',encoding='utf-8').read()
 secs=[]

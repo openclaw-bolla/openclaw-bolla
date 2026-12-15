@@ -10,7 +10,7 @@ from outlook_oauth2 import refresh_access_token
 from job_status import mc_meldung
 
 STATE = Path("/home/bolla/workspace/config/z6_refurbed_watch_state.json")
-SINCE = "2026-12-12T18:00:00Z"   # Mail ging 12.12. ~19:30 MEZ raus
+SINCE = "2026-12-15T08:55:00Z"   # Mail ging 12.12. ~19:30 MEZ raus
 KEYS = ("refurbed", "alloccaz", "recommerce", "21460902")
 ME = "ernstmandel@outlook.de"
 st = json.loads(STATE.read_text()) if STATE.exists() else {"gemeldet": [], "erinnert": False}
@@ -25,7 +25,8 @@ msgs = get(url, tok).get("value", [])
 treffer = []
 for m in msgs:
     frm = (m.get("from") or {}).get("emailAddress", {}).get("address", "").lower()
-    if frm == ME: continue
+    if "anmelden" in (m.get("subject") or "").lower() or (m.get("subject") or "").startswith("Deine Nachricht an refurbed") or frm.startswith("hello@service.refurbed"): continue  # Login-Code + automatische Eingangsbestaetigung
+    if frm == ME or frm.startswith("postmaster@") or "@n.refurbed.com" in frm: continue  # eigene Mails, Bounces, Newsletter
     blob = " ".join([m.get("subject") or "", frm, m.get("bodyPreview") or ""]).lower()
     if any(k in blob for k in KEYS) and m["id"] not in st["gemeldet"]:
         treffer.append(m)
@@ -34,8 +35,8 @@ for m in treffer:
     mc_meldung("z6-refurbed-antwort", "z6 Scharnier: Antwort von refurbed", f"Neue Mail von {frm}: „{m['subject']}“ ({m['receivedDateTime'][:16]}). Bitte lesen und mit Bolla besprechen (Tausch/Dauer?).")
     st["gemeldet"].append(m["id"])
 now = dt.datetime.now()
-if not treffer and not st["gemeldet"] and not st["erinnert"] and now >= dt.datetime(2026, 12, 15, 9, 0):
-    mc_meldung("z6-refurbed-antwort", "z6 Scharnier: noch keine Antwort", "Seit 12.12. keine Antwort von refurbed. Jetzt anrufen: 0800/700 12 10 (Bestellung 21460902). Rückgabefrist bis ca. 31.12.")
+if not treffer and not st["gemeldet"] and not st["erinnert"] and now >= dt.datetime(2026, 12, 17, 9, 0):
+    mc_meldung("z6-refurbed-antwort", "z6 Scharnier: noch keine Antwort", "Seit der refurbed-Anfrage vom 15.12. (Konto > Anfragen) keine Antwort. Im Konto nachsehen, dann anrufen: 0800/700 12 10 (Bestellung 21460902). Rückgabefrist bis ca. 31.12.")
     st["erinnert"] = True
 STATE.write_text(json.dumps(st))
 print(now.strftime("%d.%m. %H:%M"), "geprüft:", len(msgs), "Mails, Treffer:", len(treffer))

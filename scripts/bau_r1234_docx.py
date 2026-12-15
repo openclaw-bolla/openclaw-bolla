@@ -84,5 +84,5 @@ for key,label in [(('R1','figurenpass'),'R1 Figuren-Pass'),(('R1','Einschub (bla
         p.add_run(b)
     p.paragraph_format.space_after=Pt(4)
     para('')
-out='/mnt/d/OneDrive/Dokumente/Bolla/AURORA II/r1,2,3,4 Kapitel 1-24.docx'
+out='/mnt/d/OneDrive/Dokumente/Bolla/AURORA II/1_Manuskript_und_Analyse/r1,2,3,4 Kapitel 1-24.docx'
 doc.save(out); print(out, dict(tot), round(sp0,1),round(sp1,1),round(fg0,1),round(fg1,1),round(hu0,1),round(hu1,1))

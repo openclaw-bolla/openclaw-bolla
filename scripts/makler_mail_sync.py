@@ -86,7 +86,7 @@ def main():
                     d["statuses"][mk["id"]] = {"status": "nicht_interessant" if not mk.get("kontaktformular") else "neu",
                                                "notiz": "Mail unzustellbar " + today(), "datum": today()}
                     n_bounce += 1
-                if fid:
+                if fid and hit:  # nur Makler-Bounces archivieren, fremde Bounces (z. B. refurbed) bleiben im Posteingang
                     requests.post(f"{G}/me/messages/{m['id']}/move", headers=H, json={"destinationId": fid}); n_moved += 1
                 done.add(m["id"]); continue
             if folder not in ("inbox", "junkemail"): continue
