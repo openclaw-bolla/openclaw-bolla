@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Klassenhymne-Download per itslearning (Video mp4 + Audio mp3) in beide Kurse (I + II) einer Klasse.
 
-Aufruf:  itslearning_post_klassensong.py <7d|7b|7a> [--dry]
+Aufruf:  itslearning_post_klassensong.py <7d|7b|7a|7c> [--dry]
   --dry  : nur Datei suchen, mp3 extrahieren/Namen zeigen, Texte ausgeben - KEIN Login, KEIN Senden.
 
 Ablauf: mp4 der Klasse in D:\\OneDrive\\Dokumente\\Office\\KI\\Schüler Projekte\\Songs suchen
@@ -29,6 +29,7 @@ KURSE = {
     "7d": [(190860, "7d I"), (190877, "7d II")],
     "7b": [(190741, "7b I"), (190743, "7b II")],
     "7a": [(190735, "7a I"), (190738, "7a II")],
+    "7c": [(190861, "7c I"), (190878, "7c II")],
 }
 SIGNATUR = "\n\nLiebe Grüße\nChris Mandel"
 TEXTE = {
@@ -42,6 +43,11 @@ TEXTE = {
            "Hier könnt ihr ihn gleich doppelt herunterladen: 📹 als Video (mp4) und 🎧 als Audio (mp3) zum Hören unterwegs. "
            "So geht's: Datei anklicken → herunterladen → Lautstärke hoch! 🔊 "
            "Viel Spaß mit eurer Hymne – ihr könnt stolz drauf sein! 🌟"),
+    "7c": ("🎶😎 Liebe 7c, heute fällt der Unterricht aus – aber ganz ohne Geschenk lassen wir euch nicht zurück! 🎁 "
+           "Weil wir keine Hymne live mit euch bauen konnten, haben Bolla (mein KI-Assistent 🤖🐾) und ich euch kurzerhand eure ganz eigene Klassenhymne geschrieben – mit einem ordentlichen Schuss Phonk, Cowbell und Weihnachtsstimmung. 🔔🔥 "
+           "Ihr bekommt sie zweimal: 📹 als Video (mp4) und 🎧 als reinen Song (mp3). "
+           "So geht's: Datei anklicken → herunterladen → Boxen an und Kopf wippen! 🔊 "
+           "Falls ihr euch darin wiedererkennt: Das ist Absicht. 😄 Ein frohes Fest und bis bald! ✨"),
     "7a": ("🎄🎤 Liebe 7a, jetzt gibt's was auf die Ohren: Eure Klassenhymne ist fertig! 🎉 "
            "Ihr habt sie heute selbst mitentwickelt, und herausgekommen ist euer ganz persönlicher Weihnachtssong. "
            "Ihr bekommt ihn zweimal: 📹 als Video (mp4) und 🎧 als Audio (mp3), damit ihr ihn überall anhören könnt. "
@@ -64,6 +70,8 @@ def finde_mp4(klasse):
         return None, f"mehrdeutig, {len(mit_klasse)} mp4 mit '{klasse}' im Namen: " + ", ".join(os.path.basename(f) for f in mit_klasse)
     heute = datetime.date.today()
     von_heute = [f for f in alle if datetime.date.fromtimestamp(os.path.getmtime(f)) == heute]
+    # Fix 17.12.2026: Dateien, die eindeutig zu einer ANDEREN Klasse gehoeren (7a/7b/7c/7d im Namen), nie als Fallback nehmen
+    von_heute = [f for f in von_heute if not any(k in os.path.basename(f).lower() for k in ('7a', '7b', '7c', '7d'))]
     if len(von_heute) == 1:
         return von_heute[0], None
     if not alle:
@@ -75,7 +83,7 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry" in sys.argv
     if len(args) != 1 or args[0] not in KURSE:
-        raise SystemExit("Aufruf: itslearning_post_klassensong.py <7d|7b|7a> [--dry]")
+        raise SystemExit("Aufruf: itslearning_post_klassensong.py <7d|7b|7a|7c> [--dry]")
     klasse = args[0]
     jid, jtitle = f"itsl-klassensong-{klasse}", f"itslearning: Klassenhymne {klasse}"
     if not dry:

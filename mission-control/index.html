@@ -3977,12 +3977,13 @@ body.theme-ballons { /* 🎂 Geburtstage: helle Ballon-Trauben am Himmel */
       <div class="page" id="page-klassensong" style="--card:#262050;--card2:#1b1740">
         <div style="max-width:980px;margin:0 auto">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
-            <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#16a34a,#dc2626);display:flex;align-items:center;justify-content:center;font-size:24px">🎄</div>
+            <div id="ks-head-icon" style="width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#16a34a,#dc2626);display:flex;align-items:center;justify-content:center;font-size:24px">🎄</div>
             <div>
-              <div style="font-size:19px;font-weight:700;color:var(--bright)">Klassensong — weihnachtliche Klassenhymne live</div>
+              <div id="ks-head-title" style="font-size:19px;font-weight:700;color:var(--bright)">Klassensong — weihnachtliche Klassenhymne live</div>
               <div style="font-size:14px;color:var(--dim)">Klasse eintragen · Stil-Wünsche der Schüler · Zuruf-Wörter sammeln · Hymne bauen · in Suno einfügen</div>
             </div>
-            <button onclick="ksReset()" style="margin-left:auto;background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--dim);padding:8px 14px;cursor:pointer;font-size:14px">🗑️ Neue Klasse</button>
+            <button onclick="showPage('archiv')" title="Zurück ins Archiv (Thema wechseln / archivieren)" style="margin-left:auto;background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--dim);padding:8px 14px;cursor:pointer;font-size:14px">📦 Archiv · Thema</button>
+            <button onclick="ksReset()" style="background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--dim);padding:8px 14px;cursor:pointer;font-size:14px">🗑️ Neue Klasse</button>
           </div>
 
           <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px">
@@ -5496,7 +5497,7 @@ function renderArchiv() {
       <div style="font-size:16px;color:var(--text);line-height:1.6">Name + Attribute eintragen → Bolla-Song, Geschichte und Kinderlied für eine Toniebox. Die drei Boxen füllen sich selbst.</div>
       <div style="margin-top:16px;font-size:16px;color:var(--accent);font-weight:700">Öffnen →</div>
     </div>`;
-  grid.innerHTML = tonieKachel + ARCHIV_ITEMS.map(it => `
+  grid.innerHTML = tonieKachel + (typeof ksArchivKachel === 'function' ? ksArchivKachel() : '') + ARCHIV_ITEMS.map(it => `
     <div class="card" style="cursor:pointer;border-left:4px solid rgb(${it.color})" onclick="openArchivItem('${it.id}')">
       <div class="card-head" style="margin-bottom:10px"><span class="card-title" style="font-size:20px;text-transform:none;letter-spacing:0">${it.icon} ${it.title}</span></div>
       <div style="font-size:15px;color:var(--accent);font-weight:600;margin-bottom:10px">${it.tag}</div>
@@ -18555,7 +18556,7 @@ async function ksGenerate(mitFeedback) {
   ksSave();
   try {
     const res = await fetch(API + '/api/klassensong/generate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
-      klasse, wuensche: document.getElementById('ks-wuensche').value.trim(), woerter: ksWords, sprache: ksLangSel, schnell, feedback, prev_lyrics: ksLastLyrics })});
+      klasse, thema: ksArchivGet().thema, wuensche: document.getElementById('ks-wuensche').value.trim(), woerter: ksWords, sprache: ksLangSel, schnell, feedback, prev_lyrics: ksLastLyrics })});
     const d = await res.json();
     if (d.error) throw new Error(d.error);
     ksLastLyrics = d.lyrics || '';
@@ -18585,6 +18586,50 @@ async function ksGenerate(mitFeedback) {
 }
 document.addEventListener('DOMContentLoaded', ksLoad);
 if (document.readyState !== 'loading') ksLoad();
+// ── Klassensong im Archiv: aktivieren + Thema wechseln ──
+const KS_THEMEN = [['Weihnachten','🎄'],['Ostern','🐣'],['Ferien','🏖️'],['Herne','🏙️']];
+function ksArchivGet() {
+  let d = {}; try { d = JSON.parse(localStorage.getItem('ksArchiv')||'{}'); } catch(e){}
+  return { aktiv: !!d.aktiv, thema: (d.thema || 'Weihnachten') };
+}
+function ksArchivSet(d) { try { localStorage.setItem('ksArchiv', JSON.stringify(d)); } catch(e){} ksArchivApply(); if (typeof renderArchiv === 'function') renderArchiv(); }
+function ksThemaIcon(t) { const f = KS_THEMEN.find(x => x[0].toLowerCase() === String(t).toLowerCase()); return f ? f[1] : '🎶'; }
+function ksArchivApply() {
+  const d = ksArchivGet();
+  const nav = document.querySelector('.nav-item[data-page="klassensong"]');
+  if (nav) { nav.style.display = d.aktiv ? '' : 'none'; const ic = nav.querySelector('.icon'); if (ic) ic.textContent = ksThemaIcon(d.thema); }
+  const ht = document.getElementById('ks-head-title'), hi = document.getElementById('ks-head-icon');
+  const weihn = d.thema.toLowerCase().indexOf('weihnacht') >= 0;
+  if (ht) ht.textContent = weihn ? 'Klassensong — weihnachtliche Klassenhymne live' : 'Klassensong — Klassenhymne zum Thema „' + d.thema + '“';
+  if (hi) hi.textContent = ksThemaIcon(d.thema);
+}
+function ksArchivThema(t) { t = String(t||'').trim(); if (!t) return; const d = ksArchivGet(); d.thema = t.slice(0,60); ksArchivSet(d); }
+function ksArchivToggle() {
+  const d = ksArchivGet(); d.aktiv = !d.aktiv; ksArchivSet(d);
+  if (d.aktiv) { showPage('klassensong'); }
+}
+function ksArchivKachel() {
+  const d = ksArchivGet();
+  const chips = KS_THEMEN.map(([t,i]) => { const on = d.thema.toLowerCase() === t.toLowerCase();
+    return '<button onclick="event.stopPropagation();ksArchivThema(\'' + t + '\')" style="padding:6px 12px;border-radius:18px;cursor:pointer;font-size:14px;font-weight:600;border:1.5px solid ' + (on ? '#f59e0b' : 'var(--border)') + ';background:' + (on ? 'rgba(245,158,11,0.18)' : 'var(--card2)') + ';color:var(--bright)">' + i + ' ' + t + '</button>'; }).join('');
+  const custom = KS_THEMEN.some(x => x[0].toLowerCase() === d.thema.toLowerCase()) ? '' : '<span style="padding:6px 12px;border-radius:18px;font-size:14px;font-weight:600;border:1.5px solid #f59e0b;background:rgba(245,158,11,0.18);color:var(--bright)">🎶 ' + ksEsc(d.thema) + '</span>';
+  return `
+    <div class="card" style="border-left:4px solid rgb(22,163,74)">
+      <div class="card-head" style="margin-bottom:10px"><span class="card-title" style="font-size:20px;text-transform:none;letter-spacing:0">${ksThemaIcon(d.thema)} Klassensong (Klassenhymne)</span></div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:10px;color:${d.aktiv ? '#4ade80' : 'var(--accent)'}">${d.aktiv ? '🟢 Aktiv · in der Seitenleiste unter „KI & Kreativ“' : '📦 Archiviert · für Ausfall-/Vertretungsstunden (AV)'}</div>
+      <div style="font-size:16px;color:var(--text);line-height:1.6">Klasse + Stil-Wünsche + Zuruf-Wörter → Suno-fertige Hymne. Weihnachten 2026 gelaufen (7a–7d). Für später: Thema wählen, aktivieren, loslegen.</div>
+      <div style="margin-top:12px;font-size:14px;color:var(--dim)">Thema:</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${chips}${custom}</div>
+      <div style="display:flex;gap:8px;margin-top:10px"><input id="ks-archiv-thema-in" type="text" placeholder="eigenes Thema …" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){ksArchivThema(this.value)}" style="flex:1;background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 10px;font-size:15px;outline:none;font-family:inherit">
+      <button onclick="event.stopPropagation();ksArchivThema(document.getElementById('ks-archiv-thema-in').value)" style="background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 14px;cursor:pointer;font-size:14px">Setzen</button></div>
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+        <button onclick="ksArchivToggle()" style="background:${d.aktiv ? 'var(--card2)' : 'linear-gradient(135deg,#16a34a,#15803d)'};border:${d.aktiv ? '1px solid var(--border)' : 'none'};border-radius:8px;color:${d.aktiv ? 'var(--text)' : 'white'};font-weight:700;font-size:16px;padding:10px 22px;cursor:pointer">${d.aktiv ? '📦 Wieder archivieren' : '▶️ Aktivieren'}</button>
+        ${d.aktiv ? '<button onclick="showPage(\'klassensong\')" style="background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--accent);font-weight:700;font-size:16px;padding:10px 22px;cursor:pointer">Öffnen →</button>' : ''}
+      </div>
+    </div>`;
+}
+document.addEventListener('DOMContentLoaded', ksArchivApply);
+if (document.readyState !== 'loading') ksArchivApply();
 function sunoCopy(id) {
   const el = document.getElementById(id);
   navigator.clipboard.writeText(el.textContent || el.innerText).then(() => {
