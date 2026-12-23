@@ -11,7 +11,7 @@ T = {
    tb="📖 Band I Taschenbuch", tb_h="https://www.amazon.de/dp/B0H6JGRRTJ", eb="📱 Band I E-Book", eb_h="https://www.amazon.de/dp/B0H6JD2KDJ", b1="Zu AURORA", b1h="/aurora/", b2="Wer schreibt hier?", b2h="/geschichte/",
    foot="Chris Mandel · chrismandel.de", imp="Impressum", imp_h="/impressum/", fb="Dein Browser kann das Video nicht abspielen.", vid="aurora2-trailer.mp4?v=7", cap="Video zum Roman AURORA II von Chris Mandel",
    ytid="bqPDN8AVFtM", playlabel="Video abspielen", hint="Beim Abspielen wird das Video von YouTube geladen.", yt="https://youtu.be/bqPDN8AVFtM", yt_t="▶ Auch auf YouTube ansehen", sp="https://open.spotify.com/track/15zPpjlXteyBEAQ0To5NJ6", sp_t="🎧 Auf Spotify anhören",
-   soon_h="AURORA II ist da 📖", soon_p="Die Fortsetzung des KI-Thrillers ist erschienen, als Taschenbuch und E-Book. Neu in der Reihe? Dann fang mit Band I an.", soon_b1="📖 Taschenbuch bei Amazon", soon_eb="📱 E-Book bei Amazon", soon_b1h="https://www.amazon.de/dp/B0HW3PG2H6", soon_ebh="https://www.amazon.de/dp/B0HW84X81N", ser="📚 Alle Bände der Reihe", ser_h="https://www.amazon.de/dp/B0HWGGJJZQ", soon_b2="Band I", soon_b2h="/aurora/"),
+   soon_h="AURORA II ist da 📖", soon_p="Die Fortsetzung des KI-Thrillers ist erschienen, als Taschenbuch und E-Book. Neu in der Reihe? Dann fang mit Band I an.", soon_b1="📖 Taschenbuch bei Amazon", soon_eb="📱 E-Book bei Amazon", soon_b1h="https://www.amazon.de/dp/B0HW3PG2H6", soon_ebh="https://www.amazon.de/dp/B0HW84X81N", ubl_h="https://books2read.com/u/o6rgq1", ubl_t="📚 E-Book in anderen Shops", ser="📚 Alle Bände der Reihe", ser_h="https://www.amazon.de/dp/B0HWGGJJZQ", soon_b2="Band I", soon_b2h="/aurora/"),
  "en": dict(lang="en", out="en/aurora2/index.html", other="/aurora2/", other_label="🇩🇪 DE", home="/en/",
    back="← chrismandel.de", title="AURORA II — The Video for the Book",
    desc="The video for AURORA II, the sequel to Chris Mandel's AI thriller — now out as a paperback and an e-book.", tagline="Who Decides About an Artificial Intelligence?",
@@ -21,7 +21,7 @@ T = {
    tb="📖 Book I paperback", tb_h="https://www.amazon.com/dp/B0H6JGNK89", eb="📱 Book I e-book", eb_h="https://www.amazon.com/dp/B0H6JQK6JQ", b1="Go to AURORA", b1h="/en/aurora/", b2="Who is writing this?", b2h="/en/essay/",
    foot="Chris Mandel · chrismandel.de", imp="Legal notice", imp_h="/en/impressum/", fb="Your browser cannot play this video.", vid="aurora2-trailer-en.mp4?v=6", cap="Video for the novel AURORA II by Chris Mandel",
    ytid="rZf1xAMmMMI", playlabel="Play video", hint="Playing the video loads it from YouTube.", yt="https://youtu.be/rZf1xAMmMMI", yt_t="▶ Also on YouTube", sp="https://open.spotify.com/track/3fUCOAIGPEEkBpAlkiGZhy", sp_t="🎧 Listen on Spotify",
-   soon_h="AURORA II is here 📖", soon_p="The sequel to the AI thriller is out now, in English and in German. New to the series? Start with Book I.", soon_b1="📖 English paperback", soon_eb="📱 English e-book", soon_b1h="https://www.amazon.com/dp/B0HWJSLHY9", soon_ebh="https://www.amazon.com/dp/B0HWGPCTC2", ser="📚 The whole series", ser_h="https://www.amazon.com/dp/B0HWG92JMX", soon_b2="Book I", soon_b2h="/en/aurora/"),
+   soon_h="AURORA II is here 📖", soon_p="The sequel to the AI thriller is out now, in English and in German. New to the series? Start with Book I.", soon_b1="📖 English paperback", soon_eb="📱 English e-book", soon_b1h="https://www.amazon.com/dp/B0HWJSLHY9", soon_ebh="https://www.amazon.com/dp/B0HWGPCTC2", ubl_h="https://books2read.com/u/w8zR1Y", ubl_t="📚 E-book at other stores", ser="📚 The whole series", ser_h="https://www.amazon.com/dp/B0HWG92JMX", soon_b2="Book I", soon_b2h="/en/aurora/"),
 }
 TPL = """<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -57,7 +57,7 @@ footer{{text-align:center;margin-top:44px;font-size:15px;opacity:.7}} footer a{{
 <p class="cap" style="text-align:center;font-weight:700;margin:0 0 12px;color:var(--licht)">{cap}</p>
 <div class="player">{player}</div>
 <p class="note">{note}<br><a href="{yt}" style="color:var(--licht)" target="_blank" rel="noopener">{yt_t}</a> · <a href="{sp}" style="color:var(--licht)" target="_blank" rel="noopener">{sp_t}</a></p>
-<div class="card" style="margin-bottom:22px"><h2>{soon_h}</h2><p>{soon_p}</p><a class="btn p" href="{soon_b1h}">{soon_b1}</a><a class="btn p" href="{soon_ebh}">{soon_eb}</a><a class="btn g" href="{ser_h}">{ser}</a><a class="btn g" href="{soon_b2h}">{soon_b2}</a></div>
+<div class="card" style="margin-bottom:22px"><h2>{soon_h}</h2><p>{soon_p}</p><a class="btn p" href="{soon_b1h}">{soon_b1}</a><a class="btn p" href="{soon_ebh}">{soon_eb}</a><a class="btn g" href="{ubl_h}">{ubl_t}</a><a class="btn g" href="{ser_h}">{ser}</a><a class="btn g" href="{soon_b2h}">{soon_b2}</a></div>
 <div class="card"><h2>{h2}</h2><p>{p}</p><a class="btn p" href="{tb_h}">{tb}</a><a class="btn p" href="{eb_h}">{eb}</a><a class="btn g" href="{b1h}">{b1}</a><a class="btn g" href="{b2h}">{b2}</a></div>
 <footer>{foot} · <a href="{imp_h}">{imp}</a></footer>
 </div></body></html>
