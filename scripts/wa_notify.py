@@ -1,15 +1,26 @@
 #!/usr/bin/env python3
-"""WhatsApp-Hinweis an Chris (Chat 'Du', +49 178 6801513) über WhatsApp Desktop am Studio.
-Aufruf: wa_notify.py "kurzer Text". Öffnet Chat per Deep-Link, löst 'Senden' per UI Automation aus
-(SendKeys/Enter funktioniert in WhatsApp NICHT - getestet 15.12.2026)."""
-import sys, subprocess, urllib.parse, tempfile, os
-NR = "491786801513"
-import json, datetime
+"""WhatsApp-Hinweis an Chris (Chat 'Du') ueber WhatsApp Desktop am Studio.
+Aufruf: wa_notify.py "Text"  |  wa_notify.py --flush (Cron, alle 10 Min)
+Umbau 25.12.2026: Cron-Prozesse laufen in Windows-Sitzung 0 und sehen den Desktop nicht. Deshalb sendet
+die Windows-Aufgabe "Bolla WhatsApp" (interaktive Sitzung); hier nur Warteschlange, Anstoss, Ergebnis.
+Doppelte Texte nur einmal; Aufgabe nach MAX_VERSUCHE Fehlern oder MAX_STUNDEN, dann Meldung in MP-Jobs."""
+import sys, subprocess, urllib.parse, json, time, uuid, fcntl, contextlib
 from pathlib import Path
+NR = "491786801513"
 Q = Path("/home/bolla/workspace/config/wa_queue.json")
+WIN = Path("/mnt/c/Users/ernst/AppData/Local/BollaWA")
+TASK = "Bolla WhatsApp"
+MAX_VERSUCHE, MAX_STUNDEN, WARTEN = 5, 24, 45
 PS = r'''
+# Von wa_notify.py erzeugt (25.12.2026). Laeuft als Windows-Aufgabe "Bolla WhatsApp" in Chris' Desktop-Sitzung.
+$dir=Split-Path -Parent $MyInvocation.MyCommand.Path
+$req=Get-Content -Raw -Encoding UTF8 "$dir\req.json" | ConvertFrom-Json
+function Fertig($t){ [IO.File]::WriteAllText("$dir\result.txt","$($req.id) $t"); exit }
+$sid=(Get-Process -Id $PID).SessionId
+if($sid -eq 0){ Fertig 'falsche-sitzung' }   # sonst entsteht wieder ein unsichtbares WhatsApp
+if(Get-Process LogonUI -EA SilentlyContinue | ? {$_.SessionId -eq $sid}){ Fertig 'gesperrt' }
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-Start-Process 'URLX'
+Start-Process $req.url
 Start-Sleep -Seconds 3
 $A=[System.Windows.Automation.AutomationElement]
 $c=New-Object System.Windows.Automation.PropertyCondition($A::NameProperty,'WhatsApp')
@@ -48,37 +59,74 @@ if($done -eq 'gesendet'){
   try{ $w.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }catch{}
  }
 }
-Write-Output $done
+Fertig $done
 '''
-def q_load(): return json.loads(Q.read_text()) if Q.exists() else []
-def q_save(x): Q.write_text(json.dumps(x, ensure_ascii=False))
 
-def senden(text):
-    import fcntl
-    lk = open('/tmp/wa_notify.lock','w'); fcntl.flock(lk, fcntl.LOCK_EX)
-    try:
-        return _senden(text)
-    finally:
-        lk.close()
+@contextlib.contextmanager
+def sperre(name, warten=True):
+    with open(f"/tmp/{name}.lock", "w") as f:
+        try: fcntl.flock(f, fcntl.LOCK_EX | (0 if warten else fcntl.LOCK_NB))
+        except BlockingIOError: yield False; return
+        yield True
+
+def q_load(): return json.loads(Q.read_text() or "[]") if Q.exists() else []
+def q_save(x):
+    t = Q.with_suffix(".tmp"); t.write_text(json.dumps(x, ensure_ascii=False)); t.replace(Q)
+
+def einreihen(text):
+    with sperre("wa_queue"):
+        q = q_load()
+        if not any(e["text"] == text for e in q):
+            q.append({"text": text, "seit": time.time(), "versuche": 0}); q_save(q)
 
 def _senden(text):
-    url = "whatsapp://send?phone=%s&text=%s" % (NR, urllib.parse.quote(text))
-    ps = PS.replace("URLX", url)
-    f = tempfile.NamedTemporaryFile("w", suffix=".ps1", delete=False, encoding="utf-8-sig"); f.write(ps); f.close()
+    '''Ergebnis: gesendet... | gesperrt | sonstiger Fehlertext'''
     try:
-        wp = subprocess.check_output(["wslpath","-w",f.name]).decode().strip()
-        r = subprocess.run(["/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",wp],capture_output=True,text=True,timeout=90)
-        return "gesendet" in r.stdout
-    except Exception:
-        return False
-    finally:
-        os.unlink(f.name)
+        WIN.mkdir(exist_ok=True)
+        (WIN / "wa_send.ps1").write_text(PS, encoding="utf-8-sig")
+        rid, res = uuid.uuid4().hex, WIN / "result.txt"
+        url = "whatsapp://send?phone=%s&text=%s" % (NR, urllib.parse.quote(text))
+        (WIN / "req.json").write_text(json.dumps({"id": rid, "url": url}))
+        r = subprocess.run(["/mnt/c/Windows/System32/schtasks.exe", "/run", "/tn", TASK], cwd="/mnt/c", capture_output=True, timeout=20)
+        if r.returncode: return "Aufgabe startet nicht"
+        ende = time.time() + WARTEN
+        while time.time() < ende:
+            time.sleep(1)
+            if res.exists():
+                t = res.read_text(errors="replace").strip()
+                if t.startswith(rid): return t[len(rid):].strip()
+        return "keine Rueckmeldung"
+    except Exception as e:
+        return f"{type(e).__name__}: {e}"
 
-if len(sys.argv) > 1 and sys.argv[1] == "--flush":
-    rest = [t for t in q_load() if not senden(t)]
-    q_save(rest); print("offen:", len(rest)); sys.exit(0)
-text = " ".join(sys.argv[1:]).strip()
-if not text: sys.exit("kein Text")
-if senden(text): print("gesendet")
-else:
-    q = q_load(); q.append(text); q_save(q); print("nicht gesendet - in Warteschlange (Retry per Cron)"); sys.exit(1)
+def melden(e, grund):
+    try:
+        sys.path.insert(0, "/home/bolla/workspace/scripts")
+        import job_status   # report() statt mc_meldung(): loest keine neue WhatsApp aus
+        job_status.report("wa_notify", "WhatsApp-Hinweis nicht zugestellt", "fehler", f"{e['text'][:400]} (Grund: {grund})")
+    except Exception as x: print("MP-Meldung fehlgeschlagen:", x)
+
+def flush():
+    with sperre("wa_notify", warten=False) as frei:
+        if not frei: print("Versand laeuft schon"); return
+        for e in q_load():
+            grund = _senden(e["text"]); ok = grund.startswith("gesendet")
+            alt = time.time() - e["seit"] > MAX_STUNDEN * 3600
+            if not ok and grund != "gesperrt": e["versuche"] += 1
+            weg = ok or alt or e["versuche"] >= MAX_VERSUCHE
+            with sperre("wa_queue"):
+                q = [x for x in q_load() if not (weg and x["text"] == e["text"])]
+                for x in q:
+                    if x["text"] == e["text"]: x["versuche"] = e["versuche"]
+                q_save(q)
+            print(time.strftime("%d.%m. %H:%M"), grund, "| Versuch", e["versuche"], "|", e["text"][:50].replace("\n", " "))
+            if weg and not ok: melden(e, grund)
+            if not ok and not weg: break   # Rest im naechsten Lauf, WhatsApp nicht mehrfach oeffnen
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--flush"]: flush(); sys.exit(0)
+    text = " ".join(sys.argv[1:]).strip()
+    if not text: sys.exit("kein Text")
+    einreihen(text); flush()
+    offen = any(e["text"] == text for e in q_load())
+    print("in Warteschlange (Retry per Cron)" if offen else "erledigt"); sys.exit(1 if offen else 0)

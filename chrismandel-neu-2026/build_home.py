@@ -279,6 +279,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 </script>
 <script src="/assets/cards.js?v=3"></script>
 
+<script src="/assets/schnee.js?v=1" defer></script>
 </body>
 </html>
 """

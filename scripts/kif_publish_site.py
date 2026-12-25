@@ -205,6 +205,7 @@ FOOT = """  </div>
 
 <footer>© Chris Mandel · chrismandel.de</footer>
 
+<script src="/assets/schnee.js?v=1" defer></script>
 </body>
 </html>
 """
@@ -514,6 +515,7 @@ EN_FOOT = """  </div>
 
 <footer>© Chris Mandel · chrismandel.de</footer>
 
+<script src="/assets/schnee.js?v=1" defer></script>
 </body>
 </html>
 """

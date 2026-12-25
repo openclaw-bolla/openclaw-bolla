@@ -54,6 +54,12 @@ textarea{width:100%;min-height:70px;font:inherit;font-size:16px;padding:8px;bord
 const ICON={laeuft:"🔄",ok:"✅",fehler:"⚠️",aktion:"👉"};
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ORDER=["Zuerst","Fällig / Fristen","Laufende Fälle","Projekte auf Zuruf","Zwischendurch-Ideen"];
+// Reine Info-Quellen: gehören nicht zu "Braucht dich", verschwinden nach INFO_TAGE von selbst (Chris 25.12.2026)
+const INFO=new Set(["hardware-tips","capabilities-drift","spotify-watcher","kdp-mail-watcher","kdp-virtual-voice-de","hoerbuch-guenstiger-vertrieb","hoerbuch-guenstigere-vertonung","video-ki-ms-openai","aimor-notify","scooter-preisalarm","fable-pro-check"]);
+const ROUTINE=new Set(["makler-mail-sync","makler-rueckl-ersatz","makler-angebote-triage"]);
+const INFO_TAGE=7, OK_TAGE=3;
+const alt=(j,t)=>Date.now()-new Date(j.ts).getTime()>t*864e5;
+const istInfo=j=>(j.status==="aktion"&&INFO.has(j.id))||(j.status==="fehler"&&(j.detail||"").includes("→✅"));
 const openSet=new Set(), drafts=new Map();
 let DATA=null, O=[], sig="";
 function fmt(iso){
@@ -105,13 +111,16 @@ function render(){
   const d=DATA, J=d.jobs||[];
   const q=document.getElementById("q").value.trim().toLowerCase();
   const hide=document.getElementById("hideDone").checked;
-  const vis=O.filter(o=>(!hide||!o.erledigt)&&match(o,q));
+  const tag=new Date().toLocaleDateString("sv-SE");
+  const vis=O.filter(o=>(q||(o.ab||"")<=tag)&&(!hide||!o.erledigt)&&match(o,q));
   const nAuf=O.reduce((n,o)=>n+(o.auftraege||[]).filter(a=>a.status==="vorgemerkt").length,0);
-  const attn=J.filter(j=>j.status==="fehler"||j.status==="aktion");
+  const attn=J.filter(j=>(j.status==="fehler"||j.status==="aktion")&&!istInfo(j));
+  const info=J.filter(j=>istInfo(j)&&!alt(j,INFO_TAGE));
   const run=J.filter(j=>j.status==="laeuft");
-  const done=J.filter(j=>j.status==="ok").slice(0,15);
-  const heute=vis.filter(o=>!o.erledigt&&(o.abschnitt==="Zuerst"||o.abschnitt==="Fällig / Fristen"));
-  const abs=ORDER.concat([...new Set(O.map(o=>o.abschnitt))].filter(a=>a&&!ORDER.includes(a)));
+  const done=J.filter(j=>j.status==="ok"&&!ROUTINE.has(j.id)&&!alt(j,OK_TAGE)).slice(0,15);
+  const OBEN=["Zuerst","Fällig / Fristen"];
+  const heute=vis.filter(o=>OBEN.includes(o.abschnitt)).sort((x,y)=>(+x.prio||99)-(+y.prio||99));
+  const abs=ORDER.concat([...new Set(O.map(o=>o.abschnitt))].filter(a=>a&&!ORDER.includes(a))).filter(a=>!OBEN.includes(a));
   const secs=abs.map(a=>{
     const it=vis.filter(o=>o.abschnitt===a).sort((x,y)=>(+x.prio||99)-(+y.prio||99));
     if(!it.length)return "";
@@ -123,12 +132,13 @@ function render(){
   const sy=window.scrollY, ae=document.activeElement, aid=ae&&ae.id, ss=ae&&ae.selectionStart;
   out.innerHTML=
     (nAuf?`<div class="auf">✉️ ${nAuf} ${nAuf===1?"Auftrag":"Aufträge"} fürs Terminal vorgemerkt</div>`:"")+
-    `<div class="heute"><h2>🔥 Heute wichtig (${heute.length})</h2>${heute.length?heute.map(o=>itemHtml(o,"h:")).join(""):'<div class="empty">Nichts Dringendes 👌</div>'}</div>`+
-    section("Steht an",up,"Nichts Geplantes in den nächsten 14 Tagen.")+
-    (run.length?section("Läuft gerade",run.map(jobRow),""):"")+
-    `<h2>📌 Offen – Übersicht</h2>`+(secs||'<div class="empty">Keine Treffer.</div>')+
-    fold("👉 Braucht dich",attn.map(j=>jobRow(j,true)),"j:attn")+
-    fold("✅ Zuletzt erledigt",done.map(jobRow),"j:done");
+    (attn.length?section("👉 Braucht dich",attn.map(j=>jobRow(j,true)),""):"")+
+    (run.length?section("Läuft gerade",run.map(j=>jobRow(j)),""):"")+
+    `<div class="heute"><h2>🔥 Zuerst und Fristen (${heute.length})</h2>${heute.length?heute.map(o=>itemHtml(o,"h:")).join(""):'<div class="empty">Nichts Dringendes 👌</div>'}</div>`+
+    (up.length?section("Steht an",up,""):"")+
+    (secs?`<h2>📌 Weitere offene Punkte</h2>`+secs:(q&&!heute.length?'<div class="empty">Keine Treffer.</div>':""))+
+    fold("💡 Hinweise",info.map(j=>jobRow(j,true)),"j:info")+
+    fold("✅ Zuletzt erledigt",done.map(j=>jobRow(j)),"j:done");
   if(aid){const e=document.getElementById(aid);if(e){e.focus();try{e.setSelectionRange(ss,ss);}catch(_){}}}
   window.scrollTo(0,sy);
 }

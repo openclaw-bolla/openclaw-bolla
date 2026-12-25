@@ -60,7 +60,8 @@ footer{{text-align:center;margin-top:44px;font-size:15px;opacity:.7}} footer a{{
 <div class="card" style="margin-bottom:22px"><h2>{soon_h}</h2><p>{soon_p}</p><a class="btn p" href="{soon_b1h}">{soon_b1}</a><a class="btn p" href="{soon_ebh}">{soon_eb}</a><a class="btn g" href="{ubl_h}">{ubl_t}</a><a class="btn g" href="{ser_h}">{ser}</a><a class="btn g" href="{soon_b2h}">{soon_b2}</a></div>
 <div class="card"><h2>{h2}</h2><p>{p}</p><a class="btn p" href="{tb_h}">{tb}</a><a class="btn p" href="{eb_h}">{eb}</a><a class="btn g" href="{b1h}">{b1}</a><a class="btn g" href="{b2h}">{b2}</a></div>
 <footer>{foot} · <a href="{imp_h}">{imp}</a></footer>
-</div></body></html>
+</div><script src="/assets/schnee.js?v=1" defer></script>
+</body></html>
 """
 VIDEO = '<video controls preload="metadata" playsinline poster="/assets/aurora2-poster.jpg"><source src="/assets/{vid}" type="video/mp4">{fb}</video>'
 # YouTube erst beim Klick laden (Chris 08.12.2026): ytid setzen = Einbettung, leer = eigene MP4 wie bisher

@@ -26,6 +26,7 @@ treffer = []
 for m in msgs:
     frm = (m.get("from") or {}).get("emailAddress", {}).get("address", "").lower()
     if "anmelden" in (m.get("subject") or "").lower() or (m.get("subject") or "").startswith("Deine Nachricht an refurbed") or frm.startswith("hello@service.refurbed"): continue  # Login-Code + automatische Eingangsbestaetigung
+    if "wie zufrieden" in (m.get("subject") or "").lower(): continue  # Umfrage, keine Antwort
     if frm == ME or frm.startswith("postmaster@") or "@n.refurbed.com" in frm: continue  # eigene Mails, Bounces, Newsletter
     blob = " ".join([m.get("subject") or "", frm, m.get("bodyPreview") or ""]).lower()
     if any(k in blob for k in KEYS) and m["id"] not in st["gemeldet"]:
