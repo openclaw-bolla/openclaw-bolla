@@ -8339,6 +8339,10 @@ font-weight:600;padding:13px 26px;border-radius:12px}}</style></head>
 
             # Query-String abtrennen damit Routen wie /?reset-sidebar=1 weiterhin index.html liefern
             _path_only = self.path.split("?", 1)[0]
+            if "hugo" in _path_only:   # sprechender Mitspieler, siehe scripts/hugo.py
+                import hugo
+                if hugo.get(self, _path_only):
+                    return
             if _path_only in ("/", "/index.html"):
                 html_path = os.path.expanduser("~/workspace/mission-control/index.html")
                 with open(html_path, "rb") as f:
@@ -9503,6 +9507,11 @@ font-weight:600;padding:13px 26px;border-radius:12px}}</style></head>
             body = json.loads(raw) if raw else {}
         except Exception:
             body = {}
+
+        if self.path.startswith("/api/hugo/"):
+            import hugo
+            hugo.post(self, self.path, body)
+            return
 
         try:
             if self.path == "/api/gluecksrad/state":
