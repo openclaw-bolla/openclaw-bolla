@@ -380,6 +380,12 @@ body {
   <div id="en-root"></div>
 </div>
 
+<!-- HEUTE + SUCHE (gemeinsam mit MP: /mp-heute.js) -->
+<div class="page" id="p-heute">
+  <div id="mh-heute"><div class="loading">Lade</div></div>
+  <div id="mh-suche"></div>
+</div>
+
 <!-- WETTER -->
 <div class="page" id="p-wx">
   <div id="wx-content"><div class="loading">Lade Wetter</div></div>
@@ -554,6 +560,7 @@ body {
 <nav class="tabbar" id="tabbar">
   <button class="tabbtn" data-tab="sos" style="color:#ff3b30"><span class="ic">🆘</span>SOS</button>
   <button class="tabbtn active" data-tab="en"><span class="ic">🇬🇧</span>Englisch</button>
+  <button class="tabbtn" data-tab="heute"><span class="ic">🔥</span>Heute</button>
   <button class="tabbtn" data-tab="notiz"><span class="ic">🎙️</span>Notiz</button>
   <button class="tabbtn" data-tab="clip"><span class="ic">📋</span>Clipboard</button>
   <button class="tabbtn" data-tab="pep"><span class="ic">✨</span>Aufpeppen</button>
@@ -568,6 +575,7 @@ body {
   style="position:fixed;bottom:80px;right:18px;width:60px;height:60px;border-radius:50%;border:none;background:var(--red);color:#fff;font-size:28px;cursor:pointer;box-shadow:0 4px 16px rgba(255,59,48,0.45);z-index:200;display:flex;align-items:center;justify-content:center;transition:transform 0.15s;">🎙️</button>
 
 <script src="/englisch.js"></script>
+<script src="/mp-heute.js"></script>
 <script>
 // ===== UTILS =====
 function esc(s) {
@@ -592,6 +600,7 @@ const pageTitle = document.getElementById('page-title');
 const pageSub   = document.getElementById('page-sub');
 const TITLES = {
   en:          ['🇬🇧 Englisch',   'Tägliches Training · 10–15 min'],
+  heute:       ['🔥 Heute',      'Wichtiges und Suche'],
   wx:          ['Wetter',         'Norderstedt'],
   rezept:      ['Rezept',         'Rezept des Tages'],
   laden:       ['Ladeplaner',     'Säulen entlang deiner Route'],
@@ -622,7 +631,7 @@ function switchTab(tab) {
   window.scrollTo(0, 0);
   // Floating Mic-Button auf Notiz-Seite ausblenden
   const fab = document.getElementById('fab-mic');
-  if (fab) fab.style.display = (tab === 'notiz' || tab === 'en') ? 'none' : 'flex';
+  if (fab) fab.style.display = (tab === 'notiz' || tab === 'en' || tab === 'heute') ? 'none' : 'flex';
   // Auto-Refresh des gclip wenn der Clip-Tab aktiv ist (alle 8 Sek)
   if (_clipAutoTimer) { clearInterval(_clipAutoTimer); _clipAutoTimer = null; }
   if (tab === 'clip') _clipAutoTimer = setInterval(loadClipboard, 8000);
@@ -665,6 +674,7 @@ async function loadTab(tab) {
   if (tab !== 'clip') loaded[tab] = true;
   try {
     if      (tab === 'en')     await loadEnglisch();
+    else if (tab === 'heute')  await MPHeute.laden(true);
     else if (tab === 'wx')     await loadWeather();
     else if (tab === 'rezept') await loadRezept();
     else if (tab === 'laden')  await loadLaden();

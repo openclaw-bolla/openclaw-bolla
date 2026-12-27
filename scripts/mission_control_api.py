@@ -8375,6 +8375,7 @@ font-weight:600;padding:13px 26px;border-radius:12px}}</style></head>
                 "/sos-apple-touch.png":      ("sos-apple-touch.png",    "image/png", "max-age=604800"),
                 "/sw.js":                    ("sw.js",                  "application/javascript", "no-store"),
                 "/englisch.js":              ("englisch.js",            "application/javascript; charset=utf-8", "no-store"),
+                "/mp-heute.js":              ("mp-heute.js",            "application/javascript; charset=utf-8", "no-store"),
                 "/mc-icon-192.png":          ("mc-icon-192.png",        "image/png", "max-age=604800"),
                 "/mc-icon-512.png":          ("mc-icon-512.png",        "image/png", "max-age=604800"),
                 "/mc-apple-touch.png":       ("mc-apple-touch.png",     "image/png", "max-age=604800"),
@@ -8783,6 +8784,10 @@ font-weight:600;padding:13px 26px;border-radius:12px}}</style></head>
                     self._send_json({"results": []}); return
                 self._send_json(offers_search(q, limit)); return
 
+            if self.path.startswith("/api/suche?"):   # Suche über alles, siehe scripts/mp_heute.py
+                import urllib.parse as _up, mp_heute
+                self._send_json(mp_heute.suche(dict(_up.parse_qsl(_up.urlparse(self.path).query)).get("q", "")[:100])); return
+
             if self.path.startswith("/api/offers/zip"):
                 self._send_json({"zip": _marktguru_zip()}); return
 
@@ -8830,7 +8835,8 @@ font-weight:600;padding:13px 26px;border-radius:12px}}</style></head>
                 "/api/immo-bookmarks": get_immo_bookmarks,
                 "/api/immo-criteria":  get_immo_criteria,
                 "/api/crontab":        get_crontab,
-                "/api/jobs":           lambda: __import__("job_status").snapshot(),
+                "/api/jobs":           lambda: dict(__import__("job_status").snapshot(), waechter=__import__("mp_heute").waechter()),
+                "/api/heute":          lambda: __import__("mp_heute").heute(),
                 "/api/offen":          lambda: json.load(open(os.path.expanduser("~/workspace/data/offene_punkte.json"), encoding="utf-8")),
                 "/api/travel":         get_travel,
                 "/api/amadeus/config": amadeus_get_config,

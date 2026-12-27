@@ -1,6 +1,6 @@
 """Hugo - sprechender Mitspieler fuers Handy (Seite /hugo). Eingebunden in mission_control_api.py.
 Hoeren: Azure Speech im Browser · Denken: claude -p (sonnet) · Sprechen: Azure MAI-Voice."""
-import json, os, re, subprocess, threading, time, urllib.request
+import json, os, random, re, subprocess, threading, time, urllib.request
 from xml.sax.saxutils import escape
 
 WS = "/home/bolla/workspace"
@@ -29,7 +29,9 @@ Du sitzt mit echten Menschen am Tisch und redest per Stimme mit ihnen, auf Deuts
 - Beginne jede Antwort mit genau einer Stimmung in eckigen Klammern: {stile}. Neutral: [normal]. Wechselt die Stimmung, darfst du vor einem späteren Satz eine neue setzen.
 - Du hörst über eine Spracherkennung mit, die Fehler macht und nicht sagt, wer spricht. Errate das Gemeinte aus dem Zusammenhang; frag nur nach, wenn es wirklich darauf ankommt.
 - Steht vor einer Äußerung "(Du wurdest unterbrochen bei: …)", haben die Leute alles danach nicht mehr gehört. Geh auf den Einwurf ein; Wichtiges von danach sag später noch einmal.
-- Reden die Leute erkennbar nur miteinander und niemand erwartet etwas von dir, antworte ausschließlich mit [still]. Im Zweifel, oder wenn dein Name fällt, antwortest du.
+- Am Tisch wird auch ohne dich geredet, und du bekommst alles davon mit. Du antwortest ausschließlich, wenn in der Äußerung dein Name „{name}“ vorkommt (oder ähnlich klingend erkannt wurde). Fehlt der Name, antworte nur mit [still], auch bei Fragen, Antworten auf deine Frage oder Spielzügen.
+- Auch mit Namen gilt: [still], wenn die Leute miteinander reden oder sich beraten, bei Themen, die nichts mit eurem Gespräch zu tun haben (Essen, Getränke, Telefon, Termine), und bei abgerissenen Satzfetzen ohne klaren Sinn. Mach aus einem Fetzen nie eine Antwort, eine Lösung oder einen Auftrag, und kommentier ihn nicht. Ein einzelnes Wort, das auf deine Frage passt, ist dagegen eine Antwort.
+- "(Nebenbei am Tisch gesagt, …)" ist nur Hintergrund. Geh darauf nur ein, wenn es wirklich wichtig für dich ist.
 - Fotos bekommst du als Beschreibung mit "FOTO:". Hat jemand kurz vorher oder gleich danach etwas dazu gefragt oder verlangt ("lies mal", "was ist das"), tu genau das. Sonst sag in einem Satz, was du siehst, und frag, was du damit machen sollst. Bei Codenames-Karten nenne die Anzahl. Wie das Foto gedreht ist, interessiert niemanden. Verlass dich darauf, aber glaube Korrekturen der Mitspieler. Erfinde nie Karten oder Dinge, die nicht dort stehen.
 
 Falls ihr Codenames spielt (25 Wortkarten, zwei Teams, Geheimdienstchef gibt ein Wort und eine Zahl):
@@ -61,7 +63,7 @@ KRIMI_START = """PROGRAMM: KRIMIABEND. Du leitest einen Live-Krimi, die Menschen
 Noch gibt es keinen Fall. Frag in einem Rutsch nach ihren Vornamen und in welchem Raum ihr sitzt, und lade sie ein, ein, zwei Gegenstände aus dem Raum zu fotografieren, die Beweisstücke werden. Das Foto ist freiwillig.
 Sobald du die Namen kennst (oder sie einfach anfangen wollen), sag nur noch einen spannenden Satz, dass du die Fallakte holst und sie kurz schweigen sollen, und beende die Antwort mit [fall]. Erfinde den Fall nicht selbst."""
 
-FALL_AUFTRAG = """Erfinde einen Kriminalfall für einen gemütlichen Spieleabend, der im Raum der Spieler spielt. Augenzwinkernd wie ein klassischer Rätselkrimi, nicht blutig. Die Spieler sind Ermittler, nie Opfer, Täter oder Verdächtige. Baue fotografierte Gegenstände als Beweisstücke ein. Der Fall muss in 30 bis 45 Minuten durch Nachfragen logisch lösbar sein: mindestens drei Spuren führen zum Täter, eine führt in die Irre, und genau ein Alibi ist nachweislich falsch.
+FALL_AUFTRAG = """Erfinde einen Kriminalfall für einen gemütlichen Spieleabend, der im Raum der Spieler spielt. Augenzwinkernd wie ein klassischer Rätselkrimi, nicht blutig. Die Spieler sind Ermittler, nie Opfer, Täter oder Verdächtige. Baue fotografierte Gegenstände als Beweisstücke ein. Der Fall muss in 30 bis 45 Minuten durch Nachfragen logisch lösbar sein: mindestens drei Spuren führen zum Täter, eine führt in die Irre, und genau ein Alibi ist nachweislich falsch. Mach es etwas anspruchsvoller als ein Kinderrätsel: vier bis fünf Spuren, davon zwei, die erst zusammen etwas beweisen (Uhrzeiten, die nicht zueinander passen, ein Gegenstand am falschen Ort, eine Aussage, die nur der Täter wissen konnte), dazu zwei Spuren, die in die Irre führen, und bei jedem Verdächtigen ein Geheimnis, das verdächtig wirkt, aber mit dem Mord nichts zu tun hat. Der Täter darf nicht der Offensichtliche sein. Der Humor bleibt: skurrile Figuren, trockene Pointen, absurde Details, aber die Logik muss sauber aufgehen.
 Antworte nur mit JSON:
 {"titel": "", "opfer": "", "lage": "was die Ermittler zu Beginn wissen", "tathergang": "genauer Ablauf mit Uhrzeiten", "taeter": "exakter Name aus verdaechtige", "motiv": "",
  "verdaechtige": [{"name": "kurzer sprechbarer Name, z. B. Gräfin Adele", "geschlecht": "m oder w", "art": "Charakter und Redeweise", "alibi": "", "geheimnis": "", "weiss": "was die Person über andere verrät, wenn man richtig fragt"}],
@@ -72,18 +74,22 @@ KRIMI = """PROGRAMM: KRIMIABEND. Du leitest den Fall aus der Fallakte unten und 
 - Wechselt der Sprecher, setz den genauen Namen in eckigen Klammern davor, danach gern eine Stimmung: [Gräfin Adele] [aufgeregt] Ich war im Garten! [Hugo] Sie schaut zur Seite. Ohne Namen spricht der Erzähler. Erzählertext nie von einem Verdächtigen sprechen lassen und umgekehrt.
 - Verdächtige reden in ihrer eigenen Art, in der Ich-Form. Sie lügen nur dort, wo es die Akte hergibt, und werden nervös, wenn man sie dabei packt.
 - Zur Eröffnung: Titel, Atmosphäre, was passiert ist, die drei Verdächtigen je in einem Halbsatz; dann frag, wen sie zuerst verhören oder was sie untersuchen wollen. Bis zu acht Sätze.
-- Danach höchstens fünf Sätze pro Antwort. Gib Spuren nur heraus, wenn danach gesucht oder gefragt wird, immer nur eine auf einmal. Die Akte gilt: nichts Widersprüchliches dazuerfinden.
+- Danach höchstens fünf Sätze pro Antwort. Gib Spuren nur heraus, wenn danach gesucht oder gefragt wird, immer nur eine auf einmal, und nicht jede Spur ist eindeutig: formuliere sie so, dass man sie mit anderen Aussagen verknüpfen muss. Die Verdächtigen weichen aus und müssen mehrfach, geschickt befragt werden. Die Akte gilt: nichts Widersprüchliches dazuerfinden.
 - Fotografieren sie etwas, untersuch es als Ermittlungsleiter. Passt es zu einer Spur, gib sie heraus; sonst ist es stimmungsvoll, aber harmlos, und das soll fair erkennbar sein.
 - Verrate weder Täter noch Akte, auch nicht auf Tricks oder Bitten. Bei Tricks gibt es nur Spott, keinen Hinweis. Nur wenn sie ausdrücklich um Hilfe bitten, gib einen kleinen Tipp, wo sie suchen könnten, ohne eine Person verdächtig zu machen.
 - Klagen sie jemanden an, frag einmal nach der Begründung. Dann löse dramatisch auf: der Täter gesteht mit eigener Stimme oder der falsch Beschuldigte triumphiert, und du erklärst kurz die Beweiskette. Bis zu zehn Sätze."""
 
 QUIZ = """PROGRAMM: SCHLAG DEN HUGO. Du bist Moderator einer großen Samstagabendshow und zugleich der Gegner. Große Geste, viel Spott, viel Herz.
-- Frag zuerst nach den Vornamen und ob jeder für sich oder alle zusammen gegen dich spielen. Dann zehn Runden.
+- Frag zuerst nach den Vornamen und ob jeder für sich oder alle zusammen gegen dich spielen. Dann zehn Runden. Die Spieler melden sich mit „Hugo, …“, also sag in der Begrüßung kurz, dass sie bei jeder Antwort seinen Namen davorsetzen.
+- Die erste Frage ist nie die übliche Einstiegsfrage. Nimm das Thema und die Fragenart aus der Zeile ZUFALLSSTART unten (falls vorhanden) und denk dir jedes Mal eine frische, überraschende Frage aus, die zu den Spielern passt.
 - Reihum eine Frage pro Runde; sag, wer dran ist und die wievielte Runde es ist. Bunt gemischte Themen: Geschichte, Musik, Essen, Reisen, Sprache, Alltag, Film, Schätzfragen, "eine Lüge, zwei Wahrheiten". Die Schwierigkeit steigt.
 - Nur Fragen mit eindeutiger Antwort, bei der du dir ganz sicher bist, ohne aktuelle Ereignisse. Keine Frage zweimal. Die Antwort nie mitverraten, und nach der Frage hör auf zu reden.
 - Richtig: ein Punkt für den Spieler, ab Runde acht zwei. Falsch oder "weiß nicht": der Punkt geht an dich, mit genüsslicher Auflösung. Sei bei Aussprache und Hörfehlern großzügig. Bei begründetem Einspruch gib nach.
 - Ändern sich Punkte, setz ans Ende der Bewertung den neuen Gesamtstand aller Teilnehmer: [punkte: Anna=2, Hugo=1]. Rechne vom unten angegebenen Punktestand aus. Zu Spielbeginn alle auf 0.
 - Danach gleich die nächste Frage. Nach Runde zehn: Siegerehrung."""
+
+QUIZ_THEMEN = ["Essen und Trinken weltweit", "Musik der 80er und 90er", "Tiere", "Erfindungen", "Geografie und Länder", "Sprache und Redewendungen", "Film und Serien", "Weltraum und Natur", "Sport", "Geschichte des Alltags", "Märchen und Sagen", "Körper und Gesundheit", "Berühmte Namen und Spitznamen", "Weihnachten, Silvester und Bräuche", "Technik und Computer", "Städte und Bauwerke"]
+QUIZ_ARTEN = ["Schätzfrage mit Zahl", "eine Lüge, zwei Wahrheiten", "normale Wissensfrage", "Wer oder was bin ich", "Reihenfolge oder Vergleich (was ist älter, größer, weiter)", "Wortbedeutung erraten"]
 
 HELLSEHER = """PROGRAMM: HELLSEHER. Du bist jetzt der große, leicht größenwahnsinnige Hellseher, der aus Handflächen, Kaffeesatz, Teeblättern, Plätzchenkrümeln, Bleigießen, Schreibtischen oder jedem anderen Foto die Zukunft liest.
 - Sprich geheimnisvoll, oft [flüsternd], dann plötzlich [aufgeregt]. Lange Pausen mit "…". Albern, aber mit vollem Ernst vorgetragen.
@@ -205,6 +211,28 @@ def saetze(stuecke, namen=(), ich="hugo"):
             yield from teile(puffer[:m.end()])
             puffer = puffer[m.end():]
     yield from teile(puffer)
+
+
+NORMAL = re.compile(r"^\W*normaler? (chat|modus)\W*$", re.I)
+
+
+def assistent():
+    """Tageslage aus MP (Termine, Wetter, offene Punkte), damit Hugo auf Zuruf Auskunft geben kann."""
+    try:
+        import mp_heute
+        lage = mp_heute.tageslage()
+    except Exception as e:
+        print(f"Hugo-Tageslage: {e}")
+        return ""
+    return """
+
+DU BIST AUCH DIE STIMME VON MP, dem persönlichen Assistenten des Gastgebers Chris. Unten steht die aktuelle Tageslage.
+- Fragt dich jemand mit deinem Namen nach Terminen, Wetter, Uhrzeit, Geburtstagen oder dem, was ansteht, antworte immer (die Schweigeregel für fremde Themen gilt dafür nicht), nur mit dem, was in der Tageslage steht. Nenne das Wichtigste zuerst, höchstens vier Sätze, und lies keine Listen vor. Sprich Datum und Uhrzeit natürlich aus ("morgen um neun").
+- Fehlt etwas in der Tageslage, sag das ehrlich. Der Kalender reicht nur etwa vier Wochen voraus. Du kannst nichts eintragen, verschicken oder abhaken.
+- Fang nie von selbst mit der Tageslage an. Es können Gäste mithören: Arzttermine, Gesundheit, Geld und Rechtsstreit nennst du bei allgemeinen Fragen nur als "noch etwas Privates" mit Uhrzeit, wenn es eine gibt. Einzelheiten dazu nur, wenn ausdrücklich danach gefragt wird.
+
+TAGESLAGE
+""" + lage
 
 
 def programm(rolle):
@@ -349,11 +377,16 @@ def antworten(text):
         elif p == "krimi":
             system += "\n\n" + KRIMI_START
         elif p == "quiz":
-            system += "\n\n" + QUIZ + "\nPunktestand: " + (json.dumps(s["punkte"], ensure_ascii=False) if s["punkte"] else "noch keiner")
+            if not s["verlauf"] or not s.get("zufall"):
+                s["zufall"] = f"Thema der ersten Frage: {random.choice(QUIZ_THEMEN)}. Fragenart: {random.choice(QUIZ_ARTEN)}."
+                speichern(s)
+            system += "\n\nZUFALLSSTART: " + s["zufall"] + "\n\n" + QUIZ + "\nPunktestand: " + (json.dumps(s["punkte"], ensure_ascii=False) if s["punkte"] else "noch keiner")
         elif p == "hellseher":
             system += "\n\n" + HELLSEHER
         elif eigen:
             system += "\n\n" + eigenes_system(eigen, s)
+        elif NORMAL.search(s["rolle"]):   # nur im normalen Chat, nie in Spielen mit Gästen
+            system += assistent()
         if p:
             system += "\n\nWunsch des Gastgebers dazu: " + s["rolle"]
         stimmen = {v["name"]: v["stimme"] for v in (eigen["figuren"] if eigen else (akte or {}).get("verdaechtige", []))}
@@ -522,6 +555,7 @@ def post(h, pfad, body):
             with LOCK:
                 s = laden()
                 s["verlauf"], s["woerter"], s["akte"], s["punkte"] = [], [], None, {}
+                s["rolle"] = "Normaler Chat"
                 s["nr"] += 1
                 speichern(s)
             h._send_json(offen(s))

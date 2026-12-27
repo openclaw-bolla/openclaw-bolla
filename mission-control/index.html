@@ -1001,6 +1001,7 @@ body.theme-ballons { /* 🎂 Geburtstage: helle Ballon-Trauben am Himmel */
     <div id="topbar">
       <button id="hamburger" onclick="toggleSidebar()" title="Menü">☰</button>
       <h2 id="page-title">Dashboard</h2>
+      <button id="mh-knopf" title="Alles durchsuchen (Strg+K)">🔍 <span>Suchen … (Strg+K)</span></button>
       <div style="display:flex;align-items:center;gap:14px">
         <div id="topbar-location" style="font-size:14px;color:var(--dim)">📍 Norderstedt</div>
         <div id="clock"></div>
@@ -1014,6 +1015,7 @@ body.theme-ballons { /* 🎂 Geburtstage: helle Ballon-Trauben am Himmel */
           <div id="greeting-weather" style="position:relative;z-index:2;flex-shrink:0"><div class="loading">Lade…</div></div>
           <div id="greeting-text" style="position:relative;z-index:2;text-align:right;flex:1;min-width:0"></div>
         </div>
+        <div id="mh-heute"></div>
         <div id="dash-restart-banner" style="display:none;align-items:center;gap:12px;margin-bottom:14px;padding:14px 18px;background:rgba(249,115,22,0.13);border:1px solid rgba(249,115,22,0.55);border-radius:10px;color:#f97316;font-size:16px;font-weight:600">
           <span style="font-size:22px">⟳</span><span id="dash-restart-text">Claude Code: Neustart bereit</span>
         </div>
@@ -5140,7 +5142,7 @@ function showPage(page) {
   else { const _t = {'ki-buch':'Thriller-Projekt','ki-workshop':'Projekte-Workspace','tonies':'Tonie-Werkstatt'}[page]; if (_t) document.getElementById('page-title').textContent = _t; }
   const cmdBar = document.getElementById('mail-cmd-bar');
   if (page !== 'email') { if (cmdBar) cmdBar.style.display='none'; closeMailResult(); _selectedMails=[]; }
-  if (page === 'dashboard')  { loadCalendarData(); loadEmailData(); loadClaudeCode(); tbLoad(); loadRecipe(); loadPhoto(); loadBirthdays(); renderGreeting(); loadDashAgents(); }
+  if (page === 'dashboard')  { loadCalendarData(); loadEmailData(); loadClaudeCode(); tbLoad(); loadRecipe(); loadPhoto(); loadBirthdays(); renderGreeting(); loadDashAgents(); if (window.MPHeute) MPHeute.laden(true); }
   if (page === 'system')     { tbInit(); kostenLoad(); loadBollaModel(); }
   if (page === 'worldmonitor') loadWorldMonitor();
   if (page === 'jobs') { const f=document.getElementById('jobs-frame'); if (f) f.src='/jobs'; }
@@ -20158,5 +20160,6 @@ document.addEventListener('DOMContentLoaded', () => {
   <div id="mail-result-body"></div>
   <div id="mail-result-actions"></div>
 </div>
+<script src="/mp-heute.js"></script>
 </body>
 </html>

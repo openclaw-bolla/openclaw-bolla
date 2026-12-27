@@ -132,6 +132,7 @@ function render(){
   const sy=window.scrollY, ae=document.activeElement, aid=ae&&ae.id, ss=ae&&ae.selectionStart;
   out.innerHTML=
     (nAuf?`<div class="auf">✉️ ${nAuf} ${nAuf===1?"Auftrag":"Aufträge"} fürs Terminal vorgemerkt</div>`:"")+
+    waechter(d.waechter)+
     (attn.length?section("👉 Braucht dich",attn.map(j=>jobRow(j,true)),""):"")+
     (run.length?section("Läuft gerade",run.map(j=>jobRow(j)),""):"")+
     `<div class="heute"><h2>🔥 Zuerst und Fristen (${heute.length})</h2>${heute.length?heute.map(o=>itemHtml(o,"h:")).join(""):'<div class="empty">Nichts Dringendes 👌</div>'}</div>`+
@@ -141,6 +142,11 @@ function render(){
     fold("✅ Zuletzt erledigt",done.map(j=>jobRow(j)),"j:done");
   if(aid){const e=document.getElementById(aid);if(e){e.focus();try{e.setSelectionRange(ss,ss);}catch(_){}}}
   window.scrollTo(0,sy);
+}
+function waechter(w){
+  if(!w)return "";
+  if(!w.probleme.length)return `<div class="empty">✅ Alle ${w.jobs} automatischen Jobs unauffällig</div>`;
+  return section("⚠️ Läuft nicht rund",w.probleme.map(p=>`<div class="row fehler"><div class="t">${esc(p.titel)}</div><div class="d">${esc(p.detail)}</div></div>`),"");
 }
 function rerender(){render();}
 document.getElementById("out").addEventListener("toggle",ev=>{
@@ -153,7 +159,7 @@ async function load(manual){
     const bust="";
     const r=await fetch("/api/jobs"+bust,{cache:"no-store"});const d=await r.json();
     let o=O;try{o=await (await fetch("/api/offen"+bust,{cache:"no-store"})).json();}catch(e){}
-    const ns=JSON.stringify([d.jobs,d.upcoming,o]);
+    const ns=JSON.stringify([d.jobs,d.upcoming,d.waechter,o]);
     if(ns!==sig){sig=ns;DATA=d;O=o;render();}
     const n=new Date(d.now);
     st.textContent="Stand "+fmt(d.now)+":"+String(n.getSeconds()).padStart(2,"0");

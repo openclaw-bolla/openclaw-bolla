@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d2b2e">
+<title>Hugo</title>
+<script>
+// Edge in Desktop-Ansicht rechnet mit 980 statt ~412 Punkten Breite: wieder hochskalieren
+function passen() {
+  const b = Math.min(screen.width, screen.height) || innerWidth;
+  document.documentElement.style.zoom = navigator.maxTouchPoints && b < 600 && innerWidth > b * 1.3 && innerHeight > innerWidth ? innerWidth / b : '';
+}
+passen(); addEventListener('resize', passen);
+</script>
+<link rel="manifest" href="/hugo.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="/hugo-img/icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:#0d2b2e;color:#f3efe4;font:19px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;max-width:560px;margin:auto;padding:env(safe-area-inset-top) 16px calc(12px + env(safe-area-inset-bottom));overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;border-radius:14px;background:#1b474b;padding:14px 12px;min-height:62px;cursor:pointer}
+button:focus-visible{outline:3px solid #f2b84b}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 0}
+h1{font-size:24px}
+header button{padding:10px;min-height:54px;font-size:17px}
+#reinL{display:flex;gap:12px;align-items:center}
+#fRein{width:28px;height:28px;flex:none}
+#kopf{align-self:center;position:relative;width:min(46%,210px);aspect-ratio:1;border-radius:50%;padding:0;background:#1b474b;border:6px solid #2b6167;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;flex:none}
+#kopf img{width:100%;height:100%;border-radius:50%;object-fit:cover;pointer-events:none;display:block}
+#kopf.hoert{border-color:#5fcf9a}
+#kopf.denkt{border-color:#f2b84b;animation:p 1s infinite alternate}
+#kopf.spricht{border-color:#ff8a5c;animation:p .35s infinite alternate}
+@keyframes p{to{transform:scale(1.04)}}
+@media(prefers-reduced-motion:reduce){#kopf{animation:none!important}}
+#status{text-align:center;padding:10px 0;min-height:46px;color:#cfe0dc}
+#log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0}
+#log p{padding:9px 13px;border-radius:14px;max-width:88%;overflow-wrap:anywhere}
+.tisch{background:#1b474b;align-self:flex-end}
+.ich{background:#f3efe4;color:#17292b;align-self:flex-start}
+.start{align-self:center;color:#f2b84b;font-weight:700}
+.ich b{display:block;color:#8a3b12;font-size:16px}
+#punkte{text-align:center;background:#f2b84b;color:#1d1a10;font-weight:700;border-radius:12px;padding:8px}
+#bau{text-align:center;background:#3b3a22;border-radius:12px;padding:8px;margin-bottom:6px}
+.eigen{display:flex;gap:2px}
+#progs .eigen button:first-child{background:#6b4a12;border-radius:14px 0 0 14px}
+#progs .eigen button:last-child{background:#6b4a12;border-radius:0 14px 14px 0;min-width:48px}
+#progs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#progs button{min-height:52px;padding:8px 12px;font-size:17px}
+.foto{background:#3b3a22;align-self:flex-end;font-size:15px}
+.leiste{display:flex;gap:8px;padding-top:10px}
+.leiste button{flex:1}
+.haupt{background:#f2b84b;color:#1d1a10;font-weight:700}
+#start{min-height:76px;font-size:24px}
+#laut{align-items:center}
+#laut button{flex:none;width:62px;min-height:54px;padding:0;font-size:28px;font-weight:700}
+#laut input{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;accent-color:#f2b84b;touch-action:none}
+#laut output{flex:none;min-width:68px;text-align:right}
+form.leiste input{flex:1;min-width:0}
+form.leiste button{flex:none}
+input,textarea,select{background:#153a3e;border:1px solid #4b8086;border-radius:12px;padding:11px;width:100%}
+dialog{border:0;border-radius:18px;background:#12363a;color:#f3efe4;width:min(94%,520px);max-height:94%;margin:auto;padding:18px;overflow:auto}
+dialog::backdrop{background:#04191b}
+dialog label{display:block;margin:14px 0 6px;font-weight:600}
+#bilder{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#bilder button{padding:0;border:4px solid #12363a;overflow:hidden;aspect-ratio:1}
+#bilder button[aria-pressed=true]{border-color:#f2b84b}
+#bilder img{width:100%;height:100%;object-fit:cover;display:block}
+</style>
+</head>
+<body>
+<header><h1 id="name">Hugo</h1><span><button id="neu">Zurücksetzen</button> <button id="einst">Anpassen</button></span></header>
+<button id="kopf" aria-label="Unterbrechen oder sprechen"><img id="bild" alt=""></button>
+<div id="status" role="status">Tippe auf „Los geht’s“</div>
+<div id="bau" role="status" hidden></div>
+<div id="punkte" hidden></div>
+<div id="log"></div>
+<div class="leiste"><button id="start" class="haupt">Los geht’s</button></div>
+<div class="leiste"><button id="modus">Freihand</button><button id="fotoBtn">Foto</button><button id="galBtn">Galerie</button></div>
+<div class="leiste" id="laut"><button id="leiser" aria-label="Leiser">−</button><input type="range" id="fLaut" min="0" max="200" step="10" aria-label="Lautstärke"><button id="lauter" aria-label="Lauter">+</button><output id="lautZahl" for="fLaut"></output></div>
+<form class="leiste" id="tipp"><input id="text" placeholder="Oder schreiben" autocomplete="off" aria-label="Nachricht schreiben"><button>Senden</button></form>
+<input type="file" id="kamera" accept="image/*" capture="environment" hidden>
+<input type="file" id="datei" accept="image/*" hidden>
+
+<dialog id="dlg">
+  <h2>Anpassen</h2>
+  <label for="fName">Name</label><input id="fName" maxlength="30">
+  <label for="fRolle">Wer ist er? Ein Satz reicht, den Rest baut er selbst.</label><textarea id="fRolle" rows="3" maxlength="600"></textarea>
+  <div id="progs"></div>
+  <label for="fStimme">Stimme</label>
+  <select id="fStimme"><option value="klaus">Klaus (männlich, mit Gefühl)</option><option value="florian">Florian (männlich, ruhig)</option><option value="mia">Mia (weiblich, mit Gefühl)</option></select>
+  <label>Bild</label><div id="bilder"></div>
+  <label id="reinL"><input type="checkbox" id="fRein"> <span id="reinT"></span></label>
+  <div class="leiste"><button id="ok" class="haupt">Speichern</button></div>
+</dialog>
+<audio id="ton"></audio>
+<script src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js"></script>
+<script>
+const $ = id => document.getElementById(id), ton = $('ton');
+let S = {}, an = false, freihand = localStorage.hugoModus !== 'halten', haelt = false;
+let rec = null, tokenUhr = null, wach = null;
+let fotos = 0, denkt = false, spricht = false, offen = [], schlange = [], lauf = 0, abbruch = null;
+
+const api = async (weg, daten) => {
+  const r = await fetch('/api/hugo/' + weg, daten ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(daten)} : {});
+  if (!(r.headers.get('content-type') || '').includes('json')) throw Error('Anmeldung abgelaufen, bitte neu laden');
+  const d = await r.json(); if (d.error) throw Error(d.error); return d;
+};
+function status(t) {
+  $('kopf').className = spricht ? 'spricht' : denkt ? 'denkt' : an && (freihand || haelt) ? 'hoert' : '';
+  $('status').textContent = t || (spricht ? (localStorage.hugoRein === 'nein' ? 'Antippen' : '„' + S.name + '“ sagen oder antippen') + ' zum Unterbrechen' : denkt ? S.name + ' überlegt …'
+    : !an ? (freihand ? 'Tippe auf „Los geht’s“' : 'Bild gedrückt halten und sprechen') : freihand ? S.name + ' hört zu' : haelt ? 'Sprich, dann loslassen' : 'Bild gedrückt halten und sprechen');
+}
+function zeile(wer, text) {
+  const p = document.createElement('p'); p.className = wer; p.textContent = text;
+  $('log').append(p); $('log').scrollTop = 1e9; return p;
+}
+function kopf(p, name) { const b = document.createElement('b'); b.textContent = name; p.prepend(b); }
+function punkte(x) {
+  S.punkte = x; const e = Object.entries(x); $('punkte').hidden = !e.length;
+  $('punkte').textContent = e.map(([n, z]) => n + ' ' + z).join('  ·  '); $('log').scrollTop = 1e9;
+}
+function programme() {
+  const knopf = (t, tun) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = tun; return b; };
+  $('progs').replaceChildren(...['Normaler Chat', '4. Spieler Codenames', 'Krimiabend', 'Schlag den Hugo', 'Hellseher'].map(t => knopf(t, () => $('fRolle').value = t)),
+    ...(S.eigene || []).map(e => {
+      const s = document.createElement('span'), x = knopf('✕', async () => {
+        if (!confirm('„' + e.titel + '“ löschen?')) return;
+        try { S.eigene = (await api('vergessen', {rolle: e.rolle})).eigene; programme(); } catch (f) { alert(f.message); }
+      });
+      x.setAttribute('aria-label', e.titel + ' löschen'); s.className = 'eigen'; s.append(knopf(e.titel, () => $('fRolle').value = e.rolle), x); return s;
+    }));
+}
+// Hugo baut aus dem Satz ein eigenes Programm: warten, bis es fertig ist
+let bauUhr = null;
+function bauen() {
+  clearTimeout(bauUhr); $('bau').hidden = S.bau !== 'laeuft';
+  if (S.bau !== 'laeuft') return;
+  $('bau').textContent = S.name + ' übt seine neue Rolle … einen Moment';
+  bauUhr = setTimeout(async () => {
+    try {
+      const s = await api('state'); S.bau = s.bau; S.eigene = s.eigene;
+      if (s.bau !== 'laeuft') {
+        const e = s.eigene.find(x => x.rolle === S.rolle);
+        zeile('start', e ? '„' + e.titel + '“ ist einstudiert' : 'Einstudieren hat nicht geklappt, ' + S.name + ' improvisiert. Zum Wiederholen noch mal speichern.');
+      }
+    } catch (e) {}
+    bauen();
+  }, 2500);
+}
+function verlauf() {
+  $('log').replaceChildren(); punkte(S.punkte || {});
+  for (const v of S.verlauf.slice(-20)) {
+    if (v.text.startsWith('(Die Fallakte')) continue;
+    if (v.wer === 'foto') { const k = v.text.split(' | Karten')[1]; zeile('foto', k ? 'Karten' + k : 'Foto angesehen'); continue; }
+    const teile = v.wer === 'ich' ? v.text.split(/\[([^\]]+)\] /) : [v.text.replace(/^\(Du wurdest unterbrochen[^)]*\)/, '').replace(/\(Nebenbei[^)]*\)/, '').replace(FOTO_DA, '').trim()];
+    teile.forEach((t, i) => { if (i % 2 || !t.trim()) return; const p = zeile(v.wer, t.trim()), n = teile[i - 1]; if (n && n !== S.name) kopf(p, n); });
+  }
+}
+function zeigen() {
+  document.title = $('name').textContent = S.name; $('bild').src = `/hugo-img/${S.avatar}.jpg`;
+  $('modus').textContent = freihand ? 'Freihand' : 'Halten'; status();
+}
+
+// ---- Hören
+// Hugo hört sich über den Lautsprecher selbst. Liefert nur, was NICHT von ihm stammt ('' = Echo).
+let gesagt = [];
+const woerter = t => t.toLowerCase().match(/[a-zäöüß]{2,}/g) || [];
+function fremd(text) {
+  const eigen = woerter([...gesagt.slice(-4), ...schlange.map(x => x[0])].join(' ')), alles = eigen.join('');
+  const echo = w => alles.includes(w) || (w.length > 4 && eigen.some(e => e.length > 3 && (w.includes(e) || e.slice(0, 4) === w.slice(0, 4) || e.slice(-4) === w.slice(-4))));
+  const roh = text.split(/\s+/), neu = roh.map(w => { const t = woerter(w); return t.length > 0 && !t.every(echo); });
+  for (let i = 0; i < roh.length; i++) {
+    if (!neu[i]) continue;
+    if (istRuf(roh[i]) || neu[i + 1] || neu[i + 2]) return roh.slice(i).join(' ');
+  }
+  return '';
+}
+// Solange Hugo redet, zählt nur sein Name oder „Stopp“. Alles andere ist Tischgespräch und wird verworfen.
+let gesprochen = false, ende = 0, nebenbei = [], warteUhr = null;
+const redet = () => spricht || (denkt && gesprochen);      // auch in den Pausen zwischen zwei Sätzen
+const istName = w => woerter(w).some(x => woerter(S.name).some(n => x === n || x === n + 's'));
+const istRuf = w => istName(w) || /^stopp?\W*$/i.test(w);
+function ruf(text) {                                        // ab dem Zuruf, '' = keiner
+  if (localStorage.hugoRein === 'nein') return '';
+  const w = fremd(text).split(/\s+/), i = w.findIndex(istRuf);
+  return i < 0 ? '' : w.slice(i).join(' ');
+}
+const nurStopp = t => /\bstopp?\b/i.test(t) && t.split(/\s+/).every(w => istRuf(w) || /^(halt|bitte|mal|jetzt|ruhe)?\W*$/i.test(w));
+function gleich(ms) { clearTimeout(warteUhr); warteUhr = setTimeout(los, ms); }   // erst ausreden lassen
+async function hoeren() {
+  const t = await api('token'), K = SpeechSDK;
+  const c = K.SpeechConfig.fromAuthorizationToken(t.token, t.region);
+  c.speechRecognitionLanguage = 'de-DE';
+  c.setProperty(K.PropertyId.Speech_SegmentationSilenceTimeoutMs, '900');   // Denkpausen zerhacken den Satz nicht
+  const r = new K.SpeechRecognizer(c, K.AudioConfig.fromDefaultMicrophoneInput());
+  K.PhraseListGrammar.fromRecognizer(r).addPhrases([S.name, 'Codenames', 'Attentäter', ...S.woerter]);
+  // Eine Äußerung: ab = Beginn, quer = seit wann jemand in Hugos Rede hineinspricht, gerufen = hat ihn unterbrochen
+  let ab = 0, quer = 0, gerufen = false;
+  r.recognizing = (_, e) => {
+    const t = e.result.text; ab = ab || Date.now();
+    if (gerufen) { status('„' + t + '“'); return; }
+    if (redet()) {
+      if (ruf(t)) { gerufen = true; stille(); }
+      else if (!quer && fremd(t)) quer = Date.now();
+      return;
+    }
+    if (denkt) return;
+    if (offen.length && freihand) gleich(2500);             // da redet noch jemand weiter
+    if (ab > ende + 700 || fremd(t)) status('„' + t + '“');
+  };
+  r.recognized = (_, e) => {
+    let x = (e.result.text || '').trim();
+    const start = ab || Date.now(), q = quer, g = gerufen; ab = quer = 0; gerufen = false;
+    if (!x) return;
+    if (g || redet()) {
+      const z = ruf(x);
+      if (!g && !z) return;                                 // Tischgespräch, während er redet
+      if (redet()) stille();
+      x = z || S.name;
+      if (nurStopp(x)) { status(); return; }                // nur still sein, nichts beantworten
+    } else if (start < ende + 700) {                        // begann noch in seine Rede hinein
+      if (q && ende - q > 1500) { status(); return; }       // längeres Nebengespräch: nur ein Bruchstück
+      x = fremd(x); if (!x) { status(); return; }
+    }
+    const nameFehlt = !x.split(/\s+/).some(istName);
+    if (nameFehlt && (denkt || (localStorage.hugoNurName !== 'nein' && !offen.length))) { nebenbei.push(x); nebenbei = nebenbei.slice(-6); return; }   // ohne „Hugo“ nur Hintergrund
+    offen.push(x); if (freihand) gleich(/\?$/.test(x) ? 400 : 1300);
+  };
+  r.canceled = (_, e) => { if (rec === r && e.reason === K.CancellationReason.Error) { ohrZu(); status('Mikrofon getrennt, verbinde neu …'); setTimeout(() => { if (an && freihand) ohrAuf(); }, 2000); } };
+  // Der Start hängt gelegentlich: dann aufgeben, ohrAuf versucht es neu
+  try { await new Promise((ok, nein) => { r.startContinuousRecognitionAsync(ok, nein); setTimeout(() => nein('hängt'), 4000); }); }
+  catch (e) { try { r.close(); } catch (_) {} throw e; }
+  return r;
+}
+let ohrLauf = 0;
+async function ohrAuf(versuch = 1) {
+  const n = ++ohrLauf;
+  try {
+    const r = await hoeren();
+    if (n !== ohrLauf) { r.close(); return; }
+    rec = r; clearInterval(tokenUhr);
+    tokenUhr = setInterval(async () => { try { r.authorizationToken = (await api('token')).token; } catch (e) {} }, 8 * 60e3);
+    status();
+  } catch (e) {
+    if (n !== ohrLauf) return;
+    if (versuch < 4 && !/denied|allowed|permission/i.test(e.message || e)) { status('Mikrofon startet noch mal …'); return ohrAuf(versuch + 1); }
+    status('Mikrofon geht nicht: ' + (e.message || e));
+  }
+}
+function ohrZu() {
+  ohrLauf++; clearInterval(tokenUhr); const r = rec; rec = null;
+  return new Promise(ok => r ? r.stopContinuousRecognitionAsync(() => { r.close(); ok(); }, () => { r.close(); ok(); }) : ok());
+}
+
+// ---- Denken
+async function los() {
+  if (denkt || spricht || fotos || !offen.length) return;   // erst das Foto, dann die Frage dazu
+  clearTimeout(warteUhr);
+  const neben = nebenbei.length ? `(Nebenbei am Tisch gesagt, während du überlegt hast: ${nebenbei.join(' ').replace(/[()]/g, '')})` : ''; nebenbei = [];
+  const text = [unterbrochen, neben, ...offen].join(' ').trim(), sicht = offen.filter(x => x !== FOTO_DA).join(' '); offen = []; unterbrochen = '';
+  if (sicht) zeile('tisch', sicht);
+  denkt = true; gesprochen = false; status(); const n = ++lauf; let p = null, wer = '', fehler = '';
+  abbruch = new AbortController();
+  try {
+    const r = await fetch('/api/hugo/say', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text}), signal:abbruch.signal});
+    if (!r.ok || !(r.headers.get('content-type') || '').includes('event-stream')) throw Error('Anmeldung abgelaufen oder MP nicht erreichbar');
+    const l = r.body.getReader(), dec = new TextDecoder(); let puf = '';
+    for (;;) {
+      const {done, value} = await l.read(); if (done) break;
+      puf += dec.decode(value, {stream:true}); let i;
+      while ((i = puf.indexOf('\n\n')) >= 0) {
+        const d = JSON.parse(puf.slice(6, i)); puf = puf.slice(i + 2);
+        if (n !== lauf) return;
+        if (d.error) throw Error(d.error);
+        if (d.rolle) { S.rolle = d.rolle; punkte({}); zeile('start', d.rolle); }
+        if (d.punkte) punkte(d.punkte);
+        if (d.satz) {
+          if (p && wer === d.wer) p.append(' ' + d.satz); else { p = zeile('ich', d.satz); if (d.wer) kopf(p, d.wer); wer = d.wer; }
+          $('log').scrollTop = 1e9; sagen(d, n);
+        }
+      }
+    }
+  } catch (e) { if (n === lauf) fehler = 'Hoppla: ' + e.message; }
+  if (n !== lauf) return;
+  if (gesprochen && !spricht) ende = Date.now();
+  denkt = false; status(fehler);
+  if (!gesprochen) { offen.unshift(...nebenbei); nebenbei = []; }   // er hat geschwiegen: dann zählt das Weitere normal
+  if (!spricht) los();
+}
+
+// ---- Lautstärke: eigener Regler, weil die Handytasten bei offenem Mikrofon oft nicht greifen. Über 100 % wird verstärkt.
+let klang = null, regler = null;
+function laut(v) {
+  v = Math.max(0, Math.min(200, v)); localStorage.hugoLaut = v;
+  $('fLaut').value = v; $('lautZahl').textContent = v + ' %';
+  const g = (v / 100) ** 2;
+  if (regler) regler.gain.value = g; else ton.volume = Math.min(1, g);
+}
+function klangAn() {   // darf erst nach einer Berührung starten
+  if (!klang) {
+    try {
+      const k = new AudioContext(), g = k.createGain(), b = k.createDynamicsCompressor();
+      b.threshold.value = -3; b.knee.value = 0; b.ratio.value = 20; b.attack.value = .002; b.release.value = .1;
+      k.createMediaElementSource(ton).connect(g).connect(b).connect(k.destination);
+      klang = k; regler = g; ton.volume = 1; laut(+$('fLaut').value);
+    } catch (e) { return; }
+  }
+  if (klang.state !== 'running') klang.resume().catch(() => {});
+}
+for (const a of ['pointerup', 'click', 'keydown']) document.addEventListener(a, klangAn, true);
+$('fLaut').oninput = () => laut(+$('fLaut').value);
+$('leiser').onclick = () => laut(+$('fLaut').value - 20);
+$('lauter').onclick = () => laut(+$('fLaut').value + 20);
+laut(+(localStorage.hugoLaut ?? 100));
+
+// ---- Sprechen
+function sagen(d, n) {
+  const laden = fetch('/api/hugo/tts', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text:d.satz, stil:d.stil, stimme:d.stimme})})
+    .then(r => r.ok ? r.blob() : null).catch(() => null);
+  gesprochen = true; schlange.push([d.satz, laden]); if (!spricht) spielen(n);
+}
+async function spielen(n) {
+  spricht = true; gesagt = []; status();
+  while (schlange.length && n === lauf) {
+    const [satz, lade] = schlange.shift(), b = await lade; if (!b || n !== lauf) continue;
+    gesagt.push(satz);
+    if (klang && klang.state !== 'running') klang.resume().catch(() => {});
+    const u = URL.createObjectURL(b); ton.src = u;
+    await new Promise(ok => { ton.onended = ton.onerror = ton.onpause = ok; ton.play().catch(ok); });
+    URL.revokeObjectURL(u);
+  }
+  if (n !== lauf) return;
+  spricht = false; ende = Date.now(); status(); los();
+}
+let unterbrochen = '';
+function stille() {
+  if (spricht && gesagt.length) unterbrochen = `(Du wurdest unterbrochen bei: ${gesagt.at(-1).replace(/[()]/g, '')})`;
+  lauf++; if (abbruch) abbruch.abort(); schlange = []; ton.pause(); if (redet()) ende = Date.now(); spricht = denkt = gesprochen = false; clearTimeout(warteUhr); status();
+}
+
+// ---- Bedienung
+async function wachBleiben() { try { wach = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (an && !document.hidden) wachBleiben(); });
+$('start').onclick = async () => {
+  if (an) { an = false; stille(); offen = []; nebenbei = []; await ohrZu(); if (wach) wach.release(); $('start').textContent = 'Los geht’s'; status(); return; }
+  an = true; $('start').textContent = 'Pause'; wachBleiben();
+  ton.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; ton.play().catch(() => {});
+  status('Mikrofon startet …');
+  if (freihand) await ohrAuf(); else status();
+};
+$('modus').onclick = async () => {
+  freihand = !freihand; localStorage.hugoModus = freihand ? 'frei' : 'halten'; zeigen();
+  if (an) { await ohrZu(); if (freihand) ohrAuf(); }
+};
+$('kopf').onpointerdown = e => {
+  if (spricht || denkt) { stille(); if (freihand) return; }
+  if (!an) $('start').onclick();   // Druck aufs Bild startet gleich mit
+  if (freihand) return;
+  $('kopf').setPointerCapture(e.pointerId); haelt = true; ende = 0; status(); ohrAuf();
+};
+$('kopf').onpointerup = $('kopf').onpointercancel = async () => {
+  if (!haelt) return; haelt = false; status('Moment …');
+  for (let i = 0; !rec && i < 30; i++) await new Promise(r => setTimeout(r, 100));
+  await new Promise(r => setTimeout(r, 300)); await ohrZu(); status(); los();
+};
+$('kopf').oncontextmenu = e => e.preventDefault();
+$('tipp').onsubmit = e => { e.preventDefault(); const t = $('text').value.trim(); if (!t) return; $('text').value = ''; if (spricht || denkt) stille(); offen.push(t); los(); };
+const FOTO_DA = '(Ich habe dir gerade ein Foto geschickt.)';
+$('fotoBtn').onclick = () => $('kamera').click();
+$('galBtn').onclick = () => $('datei').click();
+$('kamera').onchange = $('datei').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const p = zeile('foto', S.name + ' schaut sich das Foto an … Du kannst schon fragen.');
+  if (spricht) stille();
+  fotos++;
+  try {
+    const b = await createImageBitmap(f), k = Math.min(1, 1568 / Math.max(b.width, b.height)), c = document.createElement('canvas');
+    c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    const d = await api('foto', {bild: c.toDataURL('image/jpeg', .88).split(',')[1]});
+    p.textContent = d.woerter.length ? `${d.woerter.length} Karten: ${d.woerter.join(', ')}` : 'Foto angesehen';
+    if (d.woerter.length) { S.woerter = d.woerter; if (rec) { await ohrZu(); ohrAuf(); } }
+    offen.unshift(FOTO_DA);
+  } catch (e) { p.textContent = 'Foto hat nicht geklappt: ' + e.message; }
+  fotos--; los();
+};
+let wahl = 1;
+function bilder() {
+  $('bilder').replaceChildren(...[1,2,3,4,5,6].map(i => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', i === wahl); b.setAttribute('aria-label', 'Bild ' + i);
+    b.innerHTML = `<img src="/hugo-img/${i}.jpg" alt="">`; b.onclick = () => { wahl = i; bilder(); }; return b;
+  }));
+}
+$('einst').onclick = () => { $('reinT').textContent = `Lässt sich mit „${S.name}“ oder „Stopp“ unterbrechen (sonst nur durch Antippen)`; $('fName').value = S.name; $('fRolle').value = S.rolle; $('fStimme').value = S.stimme; wahl = S.avatar; $('fRein').checked = localStorage.hugoRein !== 'nein'; bilder(); programme(); $('dlg').showModal(); };
+$('ok').onclick = async () => { localStorage.hugoRein = $('fRein').checked ? 'ja' : 'nein'; try { S = await api('save', {name:$('fName').value, rolle:$('fRolle').value, stimme:$('fStimme').value, avatar:wahl}); zeigen(); verlauf(); bauen(); $('dlg').close(); } catch (e) { alert(e.message); } };
+$('neu').onclick = async () => { if (!confirm('Zurücksetzen? Gespräch, Karten, Punkte, Krimi und Rolle werden gelöscht. Name, Bild, Stimme und deine selbst gebauten Programme bleiben.')) return; try { stille(); offen = []; nebenbei = []; unterbrochen = ''; S = await api('neu', {}); verlauf(); status('Alles frisch, wir können neu anfangen'); } catch (e) { alert(e.message); } };
+
+api('state').then(s => { S = s; zeigen(); verlauf(); bauen(); }).catch(e => status(e.message));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+</body>
+</html>

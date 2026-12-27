@@ -92,7 +92,7 @@ dialog label{display:block;margin:14px 0 6px;font-weight:600}
   <label for="fStimme">Stimme</label>
   <select id="fStimme"><option value="klaus">Klaus (männlich, mit Gefühl)</option><option value="florian">Florian (männlich, ruhig)</option><option value="mia">Mia (weiblich, mit Gefühl)</option></select>
   <label>Bild</label><div id="bilder"></div>
-  <label id="reinL"><input type="checkbox" id="fRein"> Hört auf, wenn ihm jemand reinredet</label>
+  <label id="reinL"><input type="checkbox" id="fRein"> <span id="reinT"></span></label>
   <div class="leiste"><button id="ok" class="haupt">Speichern</button></div>
 </dialog>
 <audio id="ton"></audio>
@@ -101,7 +101,7 @@ dialog label{display:block;margin:14px 0 6px;font-weight:600}
 const $ = id => document.getElementById(id), ton = $('ton');
 let S = {}, an = false, freihand = localStorage.hugoModus !== 'halten', haelt = false;
 let rec = null, tokenUhr = null, wach = null;
-let fotos = 0, denkt = false, spricht = false, echoBis = 0, offen = [], schlange = [], lauf = 0, abbruch = null;
+let fotos = 0, denkt = false, spricht = false, offen = [], schlange = [], lauf = 0, abbruch = null;
 
 const api = async (weg, daten) => {
   const r = await fetch('/api/hugo/' + weg, daten ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(daten)} : {});
@@ -110,7 +110,7 @@ const api = async (weg, daten) => {
 };
 function status(t) {
   $('kopf').className = spricht ? 'spricht' : denkt ? 'denkt' : an && (freihand || haelt) ? 'hoert' : '';
-  $('status').textContent = t || (spricht ? 'Antippen zum Unterbrechen' : denkt ? S.name + ' überlegt …'
+  $('status').textContent = t || (spricht ? (localStorage.hugoRein === 'nein' ? 'Antippen' : '„' + S.name + '“ sagen oder antippen') + ' zum Unterbrechen' : denkt ? S.name + ' überlegt …'
     : !an ? (freihand ? 'Tippe auf „Los geht’s“' : 'Bild gedrückt halten und sprechen') : freihand ? S.name + ' hört zu' : haelt ? 'Sprich, dann loslassen' : 'Bild gedrückt halten und sprechen');
 }
 function zeile(wer, text) {
@@ -155,7 +155,7 @@ function verlauf() {
   for (const v of S.verlauf.slice(-20)) {
     if (v.text.startsWith('(Die Fallakte')) continue;
     if (v.wer === 'foto') { const k = v.text.split(' | Karten')[1]; zeile('foto', k ? 'Karten' + k : 'Foto angesehen'); continue; }
-    const teile = v.wer === 'ich' ? v.text.split(/\[([^\]]+)\] /) : [v.text.replace(/^\(Du wurdest unterbrochen[^)]*\)/, '').replace(FOTO_DA, '').trim()];
+    const teile = v.wer === 'ich' ? v.text.split(/\[([^\]]+)\] /) : [v.text.replace(/^\(Du wurdest unterbrochen[^)]*\)/, '').replace(/\(Nebenbei[^)]*\)/, '').replace(FOTO_DA, '').trim()];
     teile.forEach((t, i) => { if (i % 2 || !t.trim()) return; const p = zeile(v.wer, t.trim()), n = teile[i - 1]; if (n && n !== S.name) kopf(p, n); });
   }
 }
@@ -169,34 +169,65 @@ function zeigen() {
 let gesagt = [];
 const woerter = t => t.toLowerCase().match(/[a-zäöüß]{2,}/g) || [];
 function fremd(text) {
-  if (localStorage.hugoRein === 'nein' && spricht) return '';
   const eigen = woerter([...gesagt.slice(-4), ...schlange.map(x => x[0])].join(' ')), alles = eigen.join('');
   const echo = w => alles.includes(w) || (w.length > 4 && eigen.some(e => e.length > 3 && (w.includes(e) || e.slice(0, 4) === w.slice(0, 4) || e.slice(-4) === w.slice(-4))));
   const roh = text.split(/\s+/), neu = roh.map(w => { const t = woerter(w); return t.length > 0 && !t.every(echo); });
   for (let i = 0; i < roh.length; i++) {
     if (!neu[i]) continue;
-    if (/^(stopp?|halt|warte|moment|ruhe|hugo)\W*$/i.test(roh[i]) || (neu[i + 1] || neu[i + 2])) return roh.slice(i).join(' ');
+    if (istRuf(roh[i]) || neu[i + 1] || neu[i + 2]) return roh.slice(i).join(' ');
   }
   return '';
 }
+// Solange Hugo redet, zählt nur sein Name oder „Stopp“. Alles andere ist Tischgespräch und wird verworfen.
+let gesprochen = false, ende = 0, nebenbei = [], warteUhr = null;
+const redet = () => spricht || (denkt && gesprochen);      // auch in den Pausen zwischen zwei Sätzen
+const istName = w => woerter(w).some(x => woerter(S.name).some(n => x === n || x === n + 's'));
+const istRuf = w => istName(w) || /^stopp?\W*$/i.test(w);
+function ruf(text) {                                        // ab dem Zuruf, '' = keiner
+  if (localStorage.hugoRein === 'nein') return '';
+  const w = fremd(text).split(/\s+/), i = w.findIndex(istRuf);
+  return i < 0 ? '' : w.slice(i).join(' ');
+}
+const nurStopp = t => /\bstopp?\b/i.test(t) && t.split(/\s+/).every(w => istRuf(w) || /^(halt|bitte|mal|jetzt|ruhe)?\W*$/i.test(w));
+function gleich(ms) { clearTimeout(warteUhr); warteUhr = setTimeout(los, ms); }   // erst ausreden lassen
 async function hoeren() {
   const t = await api('token'), K = SpeechSDK;
   const c = K.SpeechConfig.fromAuthorizationToken(t.token, t.region);
   c.speechRecognitionLanguage = 'de-DE';
+  c.setProperty(K.PropertyId.Speech_SegmentationSilenceTimeoutMs, '900');   // Denkpausen zerhacken den Satz nicht
   const r = new K.SpeechRecognizer(c, K.AudioConfig.fromDefaultMicrophoneInput());
   K.PhraseListGrammar.fromRecognizer(r).addPhrases([S.name, 'Codenames', 'Attentäter', ...S.woerter]);
+  // Eine Äußerung: ab = Beginn, quer = seit wann jemand in Hugos Rede hineinspricht, gerufen = hat ihn unterbrochen
+  let ab = 0, quer = 0, gerufen = false;
   r.recognizing = (_, e) => {
-    if (spricht) { if (fremd(e.result.text)) stille(); return; }
-    if (!denkt && (Date.now() > echoBis || fremd(e.result.text))) status('„' + e.result.text + '“');
+    const t = e.result.text; ab = ab || Date.now();
+    if (gerufen) { status('„' + t + '“'); return; }
+    if (redet()) {
+      if (ruf(t)) { gerufen = true; stille(); }
+      else if (!quer && fremd(t)) quer = Date.now();
+      return;
+    }
+    if (denkt) return;
+    if (offen.length && freihand) gleich(2500);             // da redet noch jemand weiter
+    if (ab > ende + 700 || fremd(t)) status('„' + t + '“');
   };
   r.recognized = (_, e) => {
     let x = (e.result.text || '').trim();
+    const start = ab || Date.now(), q = quer, g = gerufen; ab = quer = 0; gerufen = false;
     if (!x) return;
-    if (spricht || Date.now() < echoBis) {      // Hugos eigene Stimme nicht mithören
-      x = fremd(x); if (!x) return;
-      if (spricht) stille();
+    if (g || redet()) {
+      const z = ruf(x);
+      if (!g && !z) return;                                 // Tischgespräch, während er redet
+      if (redet()) stille();
+      x = z || S.name;
+      if (nurStopp(x)) { status(); return; }                // nur still sein, nichts beantworten
+    } else if (start < ende + 700) {                        // begann noch in seine Rede hinein
+      if (q && ende - q > 1500) { status(); return; }       // längeres Nebengespräch: nur ein Bruchstück
+      x = fremd(x); if (!x) { status(); return; }
     }
-    offen.push(x); if (freihand) los();
+    const nameFehlt = !x.split(/\s+/).some(istName);
+    if (nameFehlt && (denkt || (localStorage.hugoNurName !== 'nein' && !offen.length))) { nebenbei.push(x); nebenbei = nebenbei.slice(-6); return; }   // ohne „Hugo“ nur Hintergrund
+    offen.push(x); if (freihand) gleich(/\?$/.test(x) ? 400 : 1300);
   };
   r.canceled = (_, e) => { if (rec === r && e.reason === K.CancellationReason.Error) { ohrZu(); status('Mikrofon getrennt, verbinde neu …'); setTimeout(() => { if (an && freihand) ohrAuf(); }, 2000); } };
   // Der Start hängt gelegentlich: dann aufgeben, ohrAuf versucht es neu
@@ -227,9 +258,11 @@ function ohrZu() {
 // ---- Denken
 async function los() {
   if (denkt || spricht || fotos || !offen.length) return;   // erst das Foto, dann die Frage dazu
-  const text = (unterbrochen + ' ' + offen.join(' ')).trim(), sicht = offen.filter(x => x !== FOTO_DA).join(' '); offen = []; unterbrochen = '';
+  clearTimeout(warteUhr);
+  const neben = nebenbei.length ? `(Nebenbei am Tisch gesagt, während du überlegt hast: ${nebenbei.join(' ').replace(/[()]/g, '')})` : ''; nebenbei = [];
+  const text = [unterbrochen, neben, ...offen].join(' ').trim(), sicht = offen.filter(x => x !== FOTO_DA).join(' '); offen = []; unterbrochen = '';
   if (sicht) zeile('tisch', sicht);
-  denkt = true; status(); const n = ++lauf; let p = null, wer = '', fehler = '';
+  denkt = true; gesprochen = false; status(); const n = ++lauf; let p = null, wer = '', fehler = '';
   abbruch = new AbortController();
   try {
     const r = await fetch('/api/hugo/say', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text}), signal:abbruch.signal});
@@ -252,7 +285,10 @@ async function los() {
     }
   } catch (e) { if (n === lauf) fehler = 'Hoppla: ' + e.message; }
   if (n !== lauf) return;
-  denkt = false; status(fehler); if (!spricht) los();
+  if (gesprochen && !spricht) ende = Date.now();
+  denkt = false; status(fehler);
+  if (!gesprochen) { offen.unshift(...nebenbei); nebenbei = []; }   // er hat geschwiegen: dann zählt das Weitere normal
+  if (!spricht) los();
 }
 
 // ---- Lautstärke: eigener Regler, weil die Handytasten bei offenem Mikrofon oft nicht greifen. Über 100 % wird verstärkt.
@@ -284,7 +320,7 @@ laut(+(localStorage.hugoLaut ?? 100));
 function sagen(d, n) {
   const laden = fetch('/api/hugo/tts', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text:d.satz, stil:d.stil, stimme:d.stimme})})
     .then(r => r.ok ? r.blob() : null).catch(() => null);
-  schlange.push([d.satz, laden]); if (!spricht) spielen(n);
+  gesprochen = true; schlange.push([d.satz, laden]); if (!spricht) spielen(n);
 }
 async function spielen(n) {
   spricht = true; gesagt = []; status();
@@ -297,19 +333,19 @@ async function spielen(n) {
     URL.revokeObjectURL(u);
   }
   if (n !== lauf) return;
-  spricht = false; echoBis = Date.now() + 2500; status(); los();
+  spricht = false; ende = Date.now(); status(); los();
 }
 let unterbrochen = '';
 function stille() {
   if (spricht && gesagt.length) unterbrochen = `(Du wurdest unterbrochen bei: ${gesagt.at(-1).replace(/[()]/g, '')})`;
-  lauf++; if (abbruch) abbruch.abort(); schlange = []; ton.pause(); spricht = denkt = false; echoBis = Date.now() + 2500; status();
+  lauf++; if (abbruch) abbruch.abort(); schlange = []; ton.pause(); if (redet()) ende = Date.now(); spricht = denkt = gesprochen = false; clearTimeout(warteUhr); status();
 }
 
 // ---- Bedienung
 async function wachBleiben() { try { wach = await navigator.wakeLock.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (an && !document.hidden) wachBleiben(); });
 $('start').onclick = async () => {
-  if (an) { an = false; stille(); offen = []; await ohrZu(); if (wach) wach.release(); $('start').textContent = 'Los geht’s'; status(); return; }
+  if (an) { an = false; stille(); offen = []; nebenbei = []; await ohrZu(); if (wach) wach.release(); $('start').textContent = 'Los geht’s'; status(); return; }
   an = true; $('start').textContent = 'Pause'; wachBleiben();
   ton.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; ton.play().catch(() => {});
   status('Mikrofon startet …');
@@ -323,7 +359,7 @@ $('kopf').onpointerdown = e => {
   if (spricht || denkt) { stille(); if (freihand) return; }
   if (!an) $('start').onclick();   // Druck aufs Bild startet gleich mit
   if (freihand) return;
-  $('kopf').setPointerCapture(e.pointerId); haelt = true; echoBis = 0; status(); ohrAuf();
+  $('kopf').setPointerCapture(e.pointerId); haelt = true; ende = 0; status(); ohrAuf();
 };
 $('kopf').onpointerup = $('kopf').onpointercancel = async () => {
   if (!haelt) return; haelt = false; status('Moment …');
@@ -357,9 +393,9 @@ function bilder() {
     b.innerHTML = `<img src="/hugo-img/${i}.jpg" alt="">`; b.onclick = () => { wahl = i; bilder(); }; return b;
   }));
 }
-$('einst').onclick = () => { $('fName').value = S.name; $('fRolle').value = S.rolle; $('fStimme').value = S.stimme; wahl = S.avatar; $('fRein').checked = localStorage.hugoRein !== 'nein'; bilder(); programme(); $('dlg').showModal(); };
+$('einst').onclick = () => { $('reinT').textContent = `Lässt sich mit „${S.name}“ oder „Stopp“ unterbrechen (sonst nur durch Antippen)`; $('fName').value = S.name; $('fRolle').value = S.rolle; $('fStimme').value = S.stimme; wahl = S.avatar; $('fRein').checked = localStorage.hugoRein !== 'nein'; bilder(); programme(); $('dlg').showModal(); };
 $('ok').onclick = async () => { localStorage.hugoRein = $('fRein').checked ? 'ja' : 'nein'; try { S = await api('save', {name:$('fName').value, rolle:$('fRolle').value, stimme:$('fStimme').value, avatar:wahl}); zeigen(); verlauf(); bauen(); $('dlg').close(); } catch (e) { alert(e.message); } };
-$('neu').onclick = async () => { if (!confirm('Zurücksetzen? Gespräch, Karten, Punkte und Krimi werden gelöscht. Name, Bild und Rolle bleiben.')) return; try { stille(); offen = []; unterbrochen = ''; S = await api('neu', {}); verlauf(); status('Alles frisch, wir können neu anfangen'); } catch (e) { alert(e.message); } };
+$('neu').onclick = async () => { if (!confirm('Zurücksetzen? Gespräch, Karten, Punkte, Krimi und Rolle werden gelöscht. Name, Bild, Stimme und deine selbst gebauten Programme bleiben.')) return; try { stille(); offen = []; nebenbei = []; unterbrochen = ''; S = await api('neu', {}); verlauf(); status('Alles frisch, wir können neu anfangen'); } catch (e) { alert(e.message); } };
 
 api('state').then(s => { S = s; zeigen(); verlauf(); bauen(); }).catch(e => status(e.message));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
