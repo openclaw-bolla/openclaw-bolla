@@ -33,7 +33,7 @@ for m in msgs:
         treffer.append(m)
 for m in treffer:
     frm = m["from"]["emailAddress"]["address"]
-    mc_meldung("z6-refurbed-antwort", "z6 Scharnier: Antwort von refurbed", f"Neue Mail von {frm}: „{m['subject']}“ ({m['receivedDateTime'][:16]}). Bitte lesen und mit Bolla besprechen (Tausch/Dauer?).")
+    mc_meldung("z6-refurbed-antwort", "z6 Umtausch: Mail von refurbed", f"Neue Mail von {frm}: „{m['subject']}“ ({m['receivedDateTime'][:16]}). Bitte lesen, evtl. Versand des Ersatzgeräts.")
     st["gemeldet"].append(m["id"])
 now = dt.datetime.now()
 if not treffer and not st["gemeldet"] and not st["erinnert"] and now >= dt.datetime(2026, 12, 17, 9, 0):
