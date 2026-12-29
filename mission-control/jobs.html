@@ -31,15 +31,28 @@ button.pri{background:var(--run);color:#fff;border-color:var(--run)}
 details.sec{background:var(--card);border:1px solid var(--bd);border-radius:10px;margin:8px 0}
 details.sec>summary{font-weight:600;font-size:18px;padding:12px 14px;cursor:pointer}
 details.it{border-top:1px solid var(--bd);padding:0 14px}
-details.it>summary{padding:9px 0;cursor:pointer;font-size:16px;list-style-position:inside}
-details.it>summary .g{color:var(--mut);font-size:14px}
-details.it.done>summary .tt{text-decoration:line-through;opacity:.6}
 .body{padding:0 0 12px}
 .body .d{white-space:pre-wrap}
 textarea{width:100%;min-height:70px;font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);margin-top:8px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .vm{font-size:16px;border:1px dashed var(--act);border-radius:8px;padding:6px 10px;margin-top:8px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .vm small{color:var(--mut);font-size:14px;display:block}
+/* Outlook-Stil (Chris 29.12.2026): Thema klein, Betreff fett, Vorschau grau */
+.row{padding:0}.row>.plain{padding:10px 14px}
+details.m>summary{list-style:none;cursor:pointer;padding:10px 14px}
+details.m>summary::-webkit-details-marker{display:none}
+details.m>summary:hover{background:color-mix(in srgb,var(--run) 8%,transparent)}
+details.it.m{padding:0}
+details.m>.body{padding:0 14px 12px}
+.von{font-size:15px;color:var(--mut);display:flex;justify-content:space-between;gap:10px}
+.bet{font-weight:700;font-size:18px;line-height:1.35;overflow-wrap:anywhere}
+.neu .bet{color:var(--run)}
+.vor{font-size:16px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+details.m[open]>summary .vor{display:block}
+details.job[open]>summary .vor{display:none}
+.vor b,.body .d b{color:var(--tx);font-weight:700}
+.body .d{color:var(--tx);overflow-wrap:anywhere}
+details.it.done>summary .bet{text-decoration:line-through;opacity:.6}
 #msg{color:var(--ok);font-size:16px}
 </style>
 </head>
@@ -70,9 +83,46 @@ function fmt(iso){
     d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
   return day+" "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
 }
+// Entscheidende Wörter fett: Termine, Beträge, Signalwörter. voll=true (aufgeklappt): Termine nicht, sonst wäre alles fett
+const SIGNAL="NICHT|VORHER|NIE|JA|NEIN|spätestens|Antwort abwarten|noch keine Antwort|abwarten|anrufen|abgelehnt|fehlt noch|Freigabe|Offen:|Danach:|Fertig:|Weg:|\\d[\\d.,]*(?:\\s?[–-]\\s?\\d[\\d.,]*)?\\s?(?:€|EUR(?![a-z]))";
+const TERMIN="(?:\\d{1,2}\\.(?:\\d{1,2}\\.)?[–-])?(?:(?:Mo|Di|Mi|Do|Fr|Sa|So) )?\\d{1,2}\\.\\d{1,2}\\.(?:\\d{4}|\\d{2}(?!\\d))?(?: \\d{1,2}:\\d{2})?";
+const RE_KURZ=new RegExp("(^|[^\\p{L}\\d])("+TERMIN+"|"+SIGNAL+")(?![\\p{L}\\d])","gu");
+const RE_VOLL=new RegExp("(^|[^\\p{L}\\d])("+SIGNAL+")(?![\\p{L}\\d])","gu");
+function fett(t,voll){
+  return String(t).split(/(\*\*[^*]+\*\*)/).map(x=>/^\*\*[^*]+\*\*$/.test(x)?`<b>${esc(x.slice(2,-2))}</b>`:
+    esc(x.replace(/\*\*/g,"")).replace(voll?RE_VOLL:RE_KURZ,"$1<b>$2</b>")).join("");
+}
+function lang(t){ // voller Text: Links klickbar, " | " wird neue Zeile
+  t=String(t||"").replace(/ \| /g,"\n").trim();
+  const re=/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>")]+)/g;
+  let out="",i=0,m;
+  while((m=re.exec(t))){
+    out+=fett(t.slice(i,m.index),true)+`<a href="${esc(m[2]||m[3])}" target="_blank" rel="noopener">${esc(m[1]||m[3])}</a>`;
+    i=re.lastIndex;
+  }
+  return out+fett(t.slice(i),true);
+}
+const kurz=t=>String(t||"").replace(/\[([^\]\n]+)\]\(https?:[^)]*\)?/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim();
+// Titel in Thema / Betreff / Rest zerlegen: Betreff endet am ersten Einschub oder Satzteil
+function betreff(titel,gruppe){
+  let t=String(titel||"").trim();const g=String(gruppe||"").trim();
+  const re=/ \(|[,;] | [–—·] /g;let m;
+  const ohne=x=>g&&x.toLowerCase().startsWith(g.toLowerCase()+": ")&&x.length-g.length>=18?x.slice(g.length+2):x; // Thema steht schon drüber
+  while((m=re.exec(t)))if(m.index>=(m[0]===" ("?5:12)){
+    return {b:ohne(t.slice(0,m.index)),r:t.slice(m.index).replace(/^[\s,;–—·]+/,"")};
+  }
+  return {b:ohne(t),r:""};
+}
 function jobRow(j,btn){
-  const link=j.link?` · <a href="${esc(j.link)}" target="_blank" rel="noopener">Details</a>`:"";
-  return `<div class="row ${esc(j.status)}"><div class="top"><span class="t">${ICON[j.status]||"•"} ${esc(j.title)}</span><span class="w">${fmt(j.ts)}</span></div>${j.detail?`<div class="d">${esc(j.detail)}${link}</div>`:""}${btn?`<div style="margin-top:8px"><button onclick="dismiss('${esc(j.id)}')">✔ Erledigt</button></div>`:""}</div>`;
+  let d=String(j.detail||"").trim(),von={ok:"Erledigt",fehler:"Fehler",aktion:"Hinweis",laeuft:"Läuft"}[j.status]||"";
+  const war=d.match(/^von dir als erledigt markiert(?: \(war: ([\s\S]*?)\)?)?$/);
+  if(war){von="Von dir erledigt";d=war[1]||"";}
+  const key="j:"+j.id, vor=kurz(d);
+  const kopf=`<div class="von"><span>${ICON[j.status]||"•"} ${von}</span><span class="w">${fmt(j.ts)}</span></div><div class="bet">${esc(j.title)}</div>${vor?`<div class="vor">${fett(vor)}</div>`:""}`;
+  const link=j.link?`<div><a href="${esc(j.link)}" target="_blank" rel="noopener">Details</a></div>`:"";
+  const knopf=btn?`<div class="btns"><button onclick="dismiss('${esc(j.id)}')">✔ Erledigt</button></div>`:"";
+  if(!d&&!link)return `<div class="row ${esc(j.status)}"><div class="plain">${kopf}${knopf}</div></div>`;
+  return `<div class="row ${esc(j.status)}${btn?" neu":""}"><details class="m job" data-key="${esc(key)}"${openSet.has(key)?" open":""}><summary>${kopf}</summary><div class="body"><div class="d">${lang(d)}</div>${link}</div></details>${btn?`<div style="padding:0 14px 10px">${knopf}</div>`:""}</div>`;
 }
 function fold(title,items,key){
   if(!items.length)return "";
@@ -91,7 +141,8 @@ async function tog(id){try{await post("/api/offen/toggle",{id});}catch(e){}load(
 function itemHtml(o,pre){
   pre=pre||"";const key=pre+"i:"+o.id, av=o.auftraege||[];
   const vm=av.map((a,i)=>`<div class="vm"><div>✉️ ${esc(a.text)}<small>${esc(fmt(a.ts))} · ${esc(a.status)}</small></div><button onclick="delAuf('${esc(o.id)}',${i})">🗑</button></div>`).join("");
-  return `<details class="it${o.erledigt?" done":""}" data-key="${key}"${openSet.has(key)?" open":""}><summary><span class="tt">${esc(o.titel)}</span>${o.gruppe?` <span class="g">· ${esc(o.gruppe)}</span>`:""}${av.length?` ✉️${av.length}`:""}</summary><div class="body"><div class="d">${esc(o.detail)}</div>${vm}<textarea id="ta_${pre}${esc(o.id)}" data-id="${esc(o.id)}" placeholder="Kommentar / Auftrag" maxlength="2000" oninput="drafts.set(this.dataset.id,this.value)">${esc(drafts.get(o.id)||"")}</textarea><div class="btns"><button class="pri" onclick="vormerken('${esc(o.id)}')">Fürs Terminal vormerken</button><button onclick="tog('${esc(o.id)}')">${o.erledigt?"↩ Wieder öffnen":"☑ Erledigt"}</button></div></div></details>`;
+  const t=betreff(o.titel,o.gruppe);
+  return `<details class="it m${o.erledigt?" done":""}${pre?" neu":""}" data-key="${key}"${openSet.has(key)?" open":""}><summary><div class="von"><span>${esc(o.gruppe||"")}</span>${av.length?`<span>✉️ ${av.length}</span>`:""}</div><div class="bet">${esc(t.b)}</div>${t.r?`<div class="vor">${fett(t.r)}</div>`:""}</summary><div class="body"><div class="d">${lang(o.detail)}</div>${vm}<textarea id="ta_${pre}${esc(o.id)}" data-id="${esc(o.id)}" placeholder="Kommentar / Auftrag" maxlength="2000" oninput="drafts.set(this.dataset.id,this.value)">${esc(drafts.get(o.id)||"")}</textarea><div class="btns"><button class="pri" onclick="vormerken('${esc(o.id)}')">Fürs Terminal vormerken</button><button onclick="tog('${esc(o.id)}')">${o.erledigt?"↩ Wieder öffnen":"☑ Erledigt"}</button></div></div></details>`;
 }
 async function vormerken(id){
   const text=(drafts.get(id)||"").trim();
@@ -127,7 +178,7 @@ function render(){
     const key="s:"+a;
     return `<details class="sec" data-key="${key}"${(openSet.has(key)||q)?" open":""}><summary>${esc(a)} (${it.length})</summary>${it.map(o=>itemHtml(o)).join("")}</details>`;
   }).join("");
-  const up=(d.upcoming||[]).map(u=>`<div class="row"><div class="top"><span class="t">⏳ ${esc(u.title)}</span><span class="w">${fmt(u.when)}</span></div></div>`);
+  const up=(d.upcoming||[]).map(u=>`<div class="row"><div class="plain"><div class="von"><span>⏳ Geplant</span><span class="w">${fmt(u.when)}</span></div><div class="bet">${esc(u.title)}</div></div></div>`);
   const out=document.getElementById("out");
   const sy=window.scrollY, ae=document.activeElement, aid=ae&&ae.id, ss=ae&&ae.selectionStart;
   out.innerHTML=
@@ -146,7 +197,7 @@ function render(){
 function waechter(w){
   if(!w)return "";
   if(!w.probleme.length)return `<div class="empty">✅ Alle ${w.jobs} automatischen Jobs unauffällig</div>`;
-  return section("⚠️ Läuft nicht rund",w.probleme.map(p=>`<div class="row fehler"><div class="t">${esc(p.titel)}</div><div class="d">${esc(p.detail)}</div></div>`),"");
+  return section("⚠️ Läuft nicht rund",w.probleme.map(p=>`<div class="row fehler"><div class="plain"><div class="bet">${esc(p.titel)}</div><div class="d">${lang(p.detail)}</div></div></div>`),"");
 }
 function rerender(){render();}
 document.getElementById("out").addEventListener("toggle",ev=>{

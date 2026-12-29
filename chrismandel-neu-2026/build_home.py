@@ -277,7 +277,7 @@ TEMPLATE = r"""<!DOCTYPE html>
   els.forEach(function(el){{io.observe(el)}});
 }})();
 </script>
-<script src="/assets/cards.js?v=3"></script>
+<script src="/assets/cards.js?v=4"></script>
 
 <script src="/assets/schnee.js?v=1" defer></script>
 </body>

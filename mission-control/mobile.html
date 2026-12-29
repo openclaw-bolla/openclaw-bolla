@@ -388,6 +388,7 @@ body {
 
 <!-- WETTER -->
 <div class="page" id="p-wx">
+  <div id="wx-suche" style="margin-bottom:12px"></div>
   <div id="wx-content"><div class="loading">Lade Wetter</div></div>
 </div>
 
@@ -779,15 +780,27 @@ function wxHeroBg(code, isDay) {
   return 'linear-gradient(135deg,#4a90e2,#357abd)';
 }
 
+let _wxOrt = null;   // gesuchter Ort (WetterSuche in mp-heute.js), null = Norderstedt
+function wxSetOrt(o) {
+  _wxOrt = o;
+  document.getElementById('wx-content').innerHTML = '<div class="loading">Lade Wetter</div>';
+  loadWeather();
+}
 async function loadWeather() {
   const el = document.getElementById('wx-content');
+  WetterSuche.mount(document.getElementById('wx-suche'), wxSetOrt);
+  const ort = _wxOrt, lat = ort ? ort.lat : 53.69, lon = ort ? ort.lon : 9.98;
+  TITLES.wx[1] = ort ? ort.name : 'Norderstedt';
+  if (activeTab === 'wx') pageSub.textContent = TITLES.wx[1];
   try {
     const [omR, bsR] = await Promise.all([
-      fetch('https://api.open-meteo.com/v1/forecast?latitude=53.69&longitude=9.98&current=temperature_2m,weather_code,apparent_temperature,wind_speed_10m,wind_direction_10m,relative_humidity_2m,uv_index,precipitation,cloud_cover&hourly=temperature_2m,weather_code,precipitation_probability,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max,wind_speed_10m_max&timezone=Europe/Berlin&forecast_days=7'),
-      fetch('https://api.brightsky.dev/current_weather?lat=53.69&lon=9.98').catch(()=>null)
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,apparent_temperature,wind_speed_10m,wind_direction_10m,relative_humidity_2m,uv_index,precipitation,cloud_cover&hourly=temperature_2m,weather_code,precipitation_probability,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max,wind_speed_10m_max&timezone=auto&forecast_days=7`),
+      ort && ort.cc !== 'DE' ? null : fetch(`https://api.brightsky.dev/current_weather?lat=${lat}&lon=${lon}`).catch(()=>null)
     ]);
     const d = await omR.json();
     let bs = null; if (bsR) { try { bs = (await bsR.json()).weather || null; } catch(e){} }
+    if (ort !== _wxOrt) return;   // inzwischen anderer Ort gewählt
+    if (!d.current || !d.daily) throw new Error(d.reason || 'keine Wetterdaten');
     const cur = d.current, daily = d.daily;
 
     // Tag/Nacht aus Sonnenstand
@@ -795,7 +808,7 @@ async function loadWeather() {
     const srMs = new Date(daily.sunrise[0]).getTime(), ssMs = new Date(daily.sunset[0]).getTime();
     const isDay = nowMs > srMs && nowMs < ssMs;
     const useBs = bsUsable(bs, cur);
-    const icon = useBs ? (BS_EMOJI[bs.icon] || WX_ICONS[cur.weather_code] || '🌤️') : (WX_ICONS[cur.weather_code] || '🌤️');
+    const icon = useBs ? (BS_EMOJI[bs.icon] || WX_ICONS[cur.weather_code] || '🌤️') : (!isDay && cur.weather_code <= 1 ? '🌙' : WX_ICONS[cur.weather_code] || '🌤️');
     const desc = useBs ? (BS_DESC[bs.icon]  || WX_DESC[cur.weather_code]  || '')   : (WX_DESC[cur.weather_code]  || '');
     const bg = wxHeroBg(cur.weather_code, isDay);
     const uv = wxUv(cur.uv_index||0);
@@ -808,7 +821,7 @@ async function loadWeather() {
 
     // ── HERO ──
     let h = `<div class="wx-now" style="background:${bg}">
-      <div class="loc">📍 Norderstedt · ${useBs?'DWD-Station':'Modell'}</div>
+      ${ort ? `<button onclick="wxSetOrt(null)" style="float:right;font:inherit;position:relative;z-index:1;font-size:14px;font-weight:600;color:#fff;background:rgba(0,0,0,0.25);border:0;border-radius:14px;padding:6px 12px">🏠 Zuhause</button>` : ''}<div class="loc" style="font-size:14px">📍 ${ort ? esc(ort.name)+(ort.sub ? ', '+esc(ort.sub) : '')+' · '+cur.time.slice(11,16)+' Uhr Ortszeit' : 'Norderstedt'} · ${useBs?'DWD-Station':'Modell'}</div>
       <div style="display:flex;align-items:flex-start;gap:12px;margin-top:6px">
         <div class="temp">${Math.round(cur.temperature_2m)}°</div>
         <div style="margin-top:8px;font-size:46px">${icon}</div>

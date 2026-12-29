@@ -171,3 +171,72 @@
   window.MPHeute = {laden: heute};
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+// Internationale Ortssuche fürs Wetter (Chris 29.12.2026), gemeinsam für MP (index.html) und Handy (mobile.html).
+// Quelle: Open-Meteo Geocoding, kostenlos, ohne Schlüssel. Zuletzt gewählte Orte liegen im Browser.
+(function () {
+  const KEY = 'wetterOrte', MAX = 6;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const flagge = cc => /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : '🌍';
+  const gemerkt = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const speichern = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, MAX))); } catch (e) {} };
+
+  async function suchen(text) {
+    // "Paris, Texas": gesucht wird der erste Teil, der Rest filtert nach Land/Region
+    const [name, ...rest] = text.split(',').map(t => t.trim()).filter(Boolean);
+    if (!name || name.length < 2) return [];
+    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?language=de&format=json&count=' + (rest.length ? 50 : 8) + '&name=' + encodeURIComponent(name));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    let L = ((await r.json()).results || []).map(o => ({
+      name: o.name, sub: [o.admin1 !== o.name ? o.admin1 : '', o.country].filter(Boolean).join(', '),
+      cc: o.country_code, lat: o.latitude, lon: o.longitude }));
+    if (rest.length) L = L.filter(o => rest.every(t => norm(o.sub + ' ' + o.cc).includes(norm(t))));
+    return L.slice(0, 8);
+  }
+
+  function mount(el, onWahl) {
+    if (!el || el.dataset.fertig) return;
+    el.dataset.fertig = '1';
+    el.innerHTML = `<style>
+      .ws-feld{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid var(--border,var(--sep,#8886));background:var(--card,#fff);color:var(--bright,var(--text,inherit))}
+      .ws-liste:not(:empty){margin-top:6px;border:1px solid var(--border,var(--sep,#8886));border-radius:12px;overflow:hidden;background:var(--card,#fff)}
+      .ws-liste button{display:block;width:100%;text-align:left;font:inherit;font-size:16px;padding:11px 14px;border:0;background:none;color:var(--bright,var(--text,inherit));cursor:pointer}
+      .ws-liste button+button{border-top:1px solid var(--border,var(--sep,#8886))}
+      .ws-liste button:hover,.ws-liste button.an{background:rgba(129,140,248,.2)}
+      .ws-liste small{font-size:14px;opacity:.75}.ws-info{font-size:15px;padding:11px 14px;opacity:.8}
+      .ws-orte{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+      .ws-orte button{font:inherit;font-size:14px;padding:7px 13px;border-radius:18px;border:1px solid var(--border,var(--sep,#8886));background:var(--card,#fff);color:var(--bright,var(--text,inherit));cursor:pointer}
+    </style><input class="ws-feld" type="search" placeholder="🔍 Ort weltweit suchen …" aria-label="Ort suchen" autocomplete="off"><div class="ws-liste"></div><div class="ws-orte"></div>`;
+    const feld = el.querySelector('input'), liste = el.querySelector('.ws-liste'), orte = el.querySelector('.ws-orte');
+    let treffer = [], an = 0, timer, lauf = 0;
+    const chips = () => { orte.innerHTML = gemerkt().map((o, i) => `<button data-c="${i}">${flagge(o.cc)} ${esc(o.name)}</button>`).join(''); };
+    const zu = () => { lauf++; clearTimeout(timer); treffer = []; liste.innerHTML = ''; };
+    const zeigen = () => { liste.innerHTML = treffer.map((o, i) => `<button data-t="${i}" class="${i === an ? 'an' : ''}">${flagge(o.cc)} <b>${esc(o.name)}</b> <small>${esc(o.sub)}</small></button>`).join(''); };
+    const waehle = o => {
+      if (!o) return;
+      speichern([o, ...gemerkt().filter(x => x.lat !== o.lat || x.lon !== o.lon)]);
+      zu(); feld.value = ''; feld.blur(); chips(); onWahl(o);
+    };
+    const los = async sofort => {
+      const n = ++lauf;
+      try {
+        const L = await suchen(feld.value);
+        if (n !== lauf) return;
+        treffer = L; an = 0;
+        if (sofort && L.length) return waehle(L[0]);
+        if (L.length) zeigen(); else liste.innerHTML = '<div class="ws-info">Kein Ort gefunden</div>';
+      } catch (e) { if (n === lauf) { treffer = []; liste.innerHTML = '<div class="ws-info">⚠️ Ortssuche gerade nicht erreichbar</div>'; } }
+    };
+    feld.addEventListener('input', () => { zu(); if (feld.value.trim().length >= 2) timer = setTimeout(los, 300); });
+    feld.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); if (treffer.length) waehle(treffer[an]); else if (feld.value.trim().length >= 2) { clearTimeout(timer); los(true); } }
+      else if (e.key === 'Escape') zu();
+      else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && treffer.length) { e.preventDefault(); an = (an + (e.key === 'ArrowDown' ? 1 : -1) + treffer.length) % treffer.length; zeigen(); }
+    });
+    liste.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) waehle(treffer[+b.dataset.t]); });
+    orte.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) waehle(gemerkt()[+b.dataset.c]); });
+    chips();
+  }
+  window.WetterSuche = { mount, flagge, esc };
+})();

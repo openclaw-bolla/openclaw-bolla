@@ -53,7 +53,7 @@ class CardStack extends HTMLElement {
     shadow.innerHTML = `
       <style>
         :host{display:block}
-        .viewport{position:relative; overflow:hidden; transition:height .35s cubic-bezier(.2,.8,.2,1)}
+        .viewport{position:relative; transition:height .35s cubic-bezier(.2,.8,.2,1)}
         .dots{display:flex; justify-content:center; gap:10px; margin-top:14px}
         .dots button{width:11px; height:11px; padding:0; border-radius:50%; border:none; background:#e0d3bd; cursor:pointer; transition:background .2s, transform .2s}
         .dots button.active{background:#8a4a6b; transform:scale(1.25)}
@@ -91,7 +91,8 @@ class CardStack extends HTMLElement {
       if(Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) this._userAdvance(dx < 0 ? 1 : -1);
     }, {passive:true});
     window.addEventListener('resize', () => this._layout());
-    window.addEventListener('load', () => this._measure());
+    window.addEventListener('load', () => this._layout());
+    if('ResizeObserver' in window){ const ro = new ResizeObserver(() => this._layout()); this._cards.forEach(c => ro.observe(c)); }
     /* Autoplay: dreht der Reihe nach weiter, nach der letzten Karte wieder zur ersten */
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if('IntersectionObserver' in window){
@@ -123,15 +124,31 @@ class CardStack extends HTMLElement {
   _layout(){
     const n = this._cards.length;
     const W = this.getBoundingClientRect().width || 700;
-    const cw = W * (W < 600 ? 0.82 : 0.68), R = W * 0.64, STEP = 28 * Math.PI / 180;
-    this._pad = W * 0.05; this._drop = R * (1 - Math.cos(STEP)) + cw * 0.2;
+    const cw = W * (W < 600 ? 0.82 : 0.68);
+    this._cards.forEach(card => { card.style.width = cw + 'px'; });
+    const hs = this._cards.map(card => card.offsetHeight), hMax = Math.max(...hs);
+    /* Die grauen Karten müssen komplett in die Fensterbreite passen: so stark drehen, wie Platz ist */
+    const half = document.documentElement.clientWidth / 2 - 10, S = 0.86, minX = cw * 0.3;
+    const breite = g => S * (cw / 2 * Math.cos(g) + hMax / 2 * Math.sin(g));
+    let grad = 21;
+    while(grad > 5 && half - breite(grad * Math.PI / 180) < minX) grad--;
+    const rot = grad * Math.PI / 180, X = Math.max(0, Math.min(W * 0.32, half - breite(rot))), D = W * 0.05;
+    /* Platz nach oben und unten: Ausdehnung der gedrehten Nachbarkarten */
+    let oben = 0, unten = hs[this._index] || 0;
+    this._cards.forEach((card, i) => {
+      const q = Math.abs(i - this._index), nah = Math.min(q, n - q);
+      if(nah !== 1) return;
+      const hh = S * (hs[i] / 2 * Math.cos(rot) + cw / 2 * Math.sin(rot)), mitte = hs[i] / 2 + D;
+      oben = Math.max(oben, hh - mitte); unten = Math.max(unten, mitte + hh);
+    });
+    const pad = oben + 16;
     this._cards.forEach((card, i) => {
       let p = ((i - this._index) % n + n) % n; if(p > n / 2) p -= n;
       const prev = this._prev[i]; this._prev[i] = p;
       if(prev === undefined || Math.abs(p - prev) > 2){ card.style.transition = 'none'; }
-      const a = Math.max(-2, Math.min(2, p)) * STEP;
-      card.style.width = cw + 'px'; card.style.top = this._pad + 'px';
-      card.style.transform = `translate(-50%,0) translate(${R * Math.sin(a)}px, ${R * (1 - Math.cos(a))}px) rotate(${a * 0.75}rad)`;
+      const seite = Math.sign(p);
+      card.style.top = pad + 'px';
+      card.style.transform = seite ? `translate(-50%,0) translate(${seite * X}px, ${D}px) rotate(${seite * rot}rad) scale(${S})` : 'translate(-50%,0)';
       if(p === 0){
         card.style.opacity = '1'; card.style.filter = 'none'; card.style.zIndex = String(n + 10);
         card.style.pointerEvents = 'auto'; card.style.visibility = 'visible';
@@ -145,12 +162,7 @@ class CardStack extends HTMLElement {
       if(card.style.transition === 'none'){ void card.offsetWidth; card.style.transition = this._tr; }
     });
     Array.from(this._dotsEl.children).forEach((d, i) => d.classList.toggle('active', i === this._index));
-    requestAnimationFrame(() => this._measure());
-  }
-  _measure(){
-    const front = this._cards[this._index];
-    const h = front.getBoundingClientRect().height;
-    if(h > 0) this._viewport.style.height = (h + (this._pad || 30) + (this._drop || 120)) + 'px';
+    if(unten > 0) this._viewport.style.height = (pad + unten + 16) + 'px';
   }
 }
 customElements.define('card-stack', CardStack);
