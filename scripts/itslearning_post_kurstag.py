@@ -40,23 +40,23 @@ def mem_ok():
 # die 4 Ziel-Kurse (Kurs-IDs bleiben das ganze Schuljahr stabil, siehe Tabelle unten) und je einen
 # individuell formulierten Mitteilungstext (NIE denselben Text kopieren, NIE "vorher/schon jetzt
 # herunterladen" schreiben - Download passiert am Kurstag selbst, siehe [[project_itslearning_automation]]).
-DAY_PREFIX = "08"
+DAY_PREFIX = "09"
 
 # Kurs-IDs (Schuljahr 26/27, stabil): 7a I=190735 7a II=190738 7b I=190741 7b II=190743
 #                                     7c I=190861 7c II=190878 7d I=190860 7d II=190877
-# Kurstag 8 "PowerPoint Profi: Ansichten" - nur die "II"-Kurse (Gruppe II).
-# Termine: 7d II + 7b II = Mi 16.12.2026  |  7a II + 7c II = Do 17.12.2026
-# Paket (discover_files 08-): 08-2 Powerpoint Profi Ansichten.pdf (neu exportiert 12.12.), 08-Praktikum.html
-# Versand: Di 15.12. 11:00 - erst nach Chris-Freigabe (Mo 14.12.). Mitteilungen: kein Grossprojekt, kein Impress, kein "gemeinsam".
+# Kurstag 9 "PowerPoint Profi: grafische Objekte" - nur die "I"-Kurse (Gruppe I).
+# Termine: 7a I + 7c I = Do 07.01.2027  |  7d I + 7b I = Mi 13.01.2027
+# Paket (discover_files 09-): 09-3 Powerpoint Profi grafische Objekte.pdf, 09-Praktikum.html
+# Versand: Di 05.01.2027 11:00 - Freigabe Chris 29.12.2026.
 COURSES = [
-    {"id": 190877, "kuerzel": "7d II", "text":
-        '🖥️ Liebe 7d, am Mittwoch, 16.12., schauen wir PowerPoint mal „von innen" an! 1️⃣ Ich zeige euch die Benutzeroberfläche mit dem Menüband, wie ihr ein Design findet, das zu eurem Thema passt, was Folienlayouts und die verschiedenen Ansichten können – und worauf ihr beim Speichern achten müsst. 2️⃣ Zu Beginn des Praktikums laden wir die Folien „Powerpoint Profi: Ansichten" und 📎 Praktikum 8 herunter. 3️⃣ Im Praktikum legt ihr dann selbst los. Bis Mittwoch! ✨'},
-    {"id": 190743, "kuerzel": "7b II", "text":
-        '🎨 Hallo liebe 7b! Am Mittwoch, 16.12., entdeckt ihr, wie PowerPoint aufgebaut ist und wo ihr was findet. 1️⃣ Wir schauen uns das Menüband an, suchen ein Design, das zum Thema passt, probieren Folienlayouts aus und sehen uns die verschiedenen Ansichten an. Zum Schluss klären wir, welche Dateiformate es beim Speichern gibt. 2️⃣ Sobald das Praktikum beginnt, holen wir uns die Folien „Powerpoint Profi: Ansichten" und 📎 Praktikum 8. 3️⃣ Danach seid ihr dran! Freu mich auf euch! 😊'},
-    {"id": 190738, "kuerzel": "7a II", "text":
-        '🚀 Liebe 7a, am Donnerstag, 17.12., geht unser PowerPoint-Abenteuer weiter! 1️⃣ Diesmal lernt ihr, euch in PowerPoint zurechtzufinden: Menüband, Designs und Layouts, die verschiedenen Ansichten und die wichtigsten Dateiformate beim Speichern. 2️⃣ Zu Beginn des Praktikums laden wir die Folien „Powerpoint Profi: Ansichten" und 📎 Praktikum 8 herunter. 3️⃣ Im Praktikum geht\'s dann selbst los. Bis Donnerstag! 🎉'},
-    {"id": 190878, "kuerzel": "7c II", "text":
-        '✨ Hallo 7c! Am Donnerstag, 17.12., sehen wir uns an, wie ihr in PowerPoint den Überblick behaltet. 1️⃣ Ich erkläre euch die Benutzeroberfläche, zeige, wie ihr ein passendes Design und das richtige Folienlayout findet, und welche Ansichten es gibt. Auch das Speichern in verschiedenen Formaten kommt dran. 2️⃣ Wenn das Praktikum startet, laden wir die Folien „Powerpoint Profi: Ansichten" und 📎 Praktikum 8 herunter. 3️⃣ Dann seid ihr an der Reihe. Auf geht\'s! 🌟'},
+    {"id": 190860, "kuerzel": '7d I', "text":
+        '🧩 Liebe 7d, am Mittwoch, 13.01., wird es grafisch! 1️⃣ Ich zeige euch, wie ihr Formen einfügt, mit Füllung und Kontur gestaltet, ausrichtet, übereinanderlegt und zu einem Bild zusammenfasst. 2️⃣ Zu Beginn des Praktikums laden wir die Folien „Powerpoint Profi: grafische Objekte“ und 📎 Praktikum 9 herunter. 3️⃣ Im Praktikum legt ihr dann selbst los. Bis Mittwoch! ✨'},
+    {"id": 190741, "kuerzel": '7b I', "text":
+        '🎨 Hallo liebe 7b! Am Mittwoch, 13.01., dreht sich alles um Formen und Farben. 1️⃣ Wir schauen uns an, wie ihr Objekte auswählt, anordnet, gruppiert und mit Farben gestaltet. 2️⃣ Sobald das Praktikum beginnt, holen wir uns die Folien „Powerpoint Profi: grafische Objekte“ und 📎 Praktikum 9. 3️⃣ Danach seid ihr dran! Freu mich auf euch! 😊'},
+    {"id": 190735, "kuerzel": '7a I', "text":
+        '🚀 Liebe 7a, am Donnerstag, 07.01., starten wir mit grafischen Objekten ins neue Jahr! 1️⃣ Ihr lernt, wie Formen in PowerPoint funktionieren: einfügen, färben, ausrichten und gruppieren. 2️⃣ Zu Beginn des Praktikums laden wir die Folien „Powerpoint Profi: grafische Objekte“ und 📎 Praktikum 9 herunter. 3️⃣ Im Praktikum geht’s dann selbst los. Bis Donnerstag! 🎉'},
+    {"id": 190861, "kuerzel": '7c I', "text":
+        '✨ Hallo 7c! Am Donnerstag, 07.01., zeige ich euch, wie ihr in PowerPoint mit Formen und Farben gestaltet. 1️⃣ Wir üben, Objekte anzuordnen, zu gruppieren und Füllung und Kontur zu ändern. 2️⃣ Wenn das Praktikum startet, laden wir die Folien „Powerpoint Profi: grafische Objekte“ und 📎 Praktikum 9 herunter. 3️⃣ Dann seid ihr an der Reihe. Auf geht’s! 🌟'},
 ]
 
 
@@ -230,7 +230,9 @@ def post_message(its, course_id, text, files):
     """Schreibt Mitteilung mit Text + haengt alle Dateien an + veroeffentlicht."""
     its.goto(f"https://moin.itslearning.com/main.aspx?CourseID={course_id}", timeout=20000)
     its.wait_for_timeout(2500)
-    snippet = text[12:52]   # eindeutiger Textausschnitt fuer Doppelpost-Schutz + Verifikation
+    # Eindeutiger Textausschnitt fuer Doppelpost-Schutz + Verifikation; endet VOR dem ersten Ziffern-Emoji
+    # (itslearning kann Emojis anders darstellen -> Text nicht gefunden -> Doppelpost). 29.12.2026
+    snippet = text.split("1\ufe0f\u20e3")[0][12:52].strip()
     if its.get_by_text(snippet, exact=False).count() > 0:
         print(f"  ⏭ Mitteilung steht schon im Kurs {course_id} - nicht doppelt gepostet")
         return True

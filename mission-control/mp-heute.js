@@ -11,6 +11,7 @@
   .mh-spalten{display:flex;flex-wrap:wrap;gap:4px 32px}.mh-spalten>div{flex:1 1 300px;min-width:0}
   .mh-z{display:flex;gap:10px;align-items:flex-start;padding:6px 0;overflow-wrap:anywhere}
   .mh-z small,.mh-d{color:var(--d);font-size:14px;display:block}
+  ${mobil ? '' : '.mh-geb{font-size:26px;font-weight:600;line-height:1.25;gap:14px;align-items:center}.mh-geb>span{font-size:40px;line-height:1}.mh-z.mh-geb small{font-size:18px;font-weight:400}'}
   .mh-hak{flex:none;width:30px;height:30px;border-radius:8px;border:2px solid var(--d);background:var(--k2);color:var(--t);font-size:17px;cursor:pointer;padding:0}
   .mh-weg{opacity:.55;text-decoration:line-through}
   .mh-link{background:none;border:0;color:${mobil ? 'var(--accent)' : '#ff8fb3'};font:inherit;font-size:15px;cursor:pointer;padding:4px 0;text-align:left}
@@ -47,7 +48,7 @@
     if (s === sig && !neu) return;
     sig = s;
     const termin = t => `<div class="mh-z"><span>📅</span><div>${esc(t.titel)}<small>${t.tag}${t.zeit ? ', ' + t.zeit + ' Uhr' : ''}${t.ort ? ' · ' + esc(t.ort) : ''}</small></div></div>`;
-    const geb = g => `<div class="mh-z"><span>🎂</span><div>${esc(g.name)}${g.alter ? ' wird ' + esc(g.alter) : ''}<small>${g.tag}</small></div></div>`;
+    const geb = g => `<div class="mh-z mh-geb"><span>🎂</span><div>${esc(g.name)}${g.alter ? ' wird ' + esc(g.alter) : ''}<small>${g.tag}</small></div></div>`;
     const links = d.geburtstage.map(geb).join('') + d.termine.map(termin).join('') ||
       `<div class="mh-z mh-d">${d.kalender_ok ? 'Heute und morgen keine Termine.' : '⚠️ Kalender gerade nicht erreichbar.'}</div>`;
     const rechts = d.punkte.map(p => `<div class="mh-z"><button class="mh-hak" data-id="${esc(p.id)}" title="Erledigt" aria-label="Erledigt"></button><div>${esc(p.titel)}<small>${esc(p.gruppe)}${p.frist ? ' · mit Frist' : ''}</small></div></div>`).join('') ||

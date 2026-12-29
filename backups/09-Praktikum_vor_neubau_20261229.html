@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Praktikum: Dein Projekt &ndash; Formen und grafische Objekte</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --dim: #5b5f66;
+    --accent: #7b2ff7;
+    --accent2: #f72585;
+    --accent-bg: #f3ebfe;
+    --wichtig: #c0392b;
+    --wichtig-bg: #fdecea;
+    --wichtig-border: #f3b8b0;
+    --done-bg: #eafaf0;
+    --done-border: #8fd9ad;
+    --border: #dde1e7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 80px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    font-size: 20px;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+
+  .header {
+    background: linear-gradient(135deg, #7b2ff7, #f72585);
+    color: #fff;
+    border-radius: 18px;
+    padding: 24px 26px;
+    margin-bottom: 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header h1 { margin: 0 0 6px; font-size: 29px; line-height: 1.25; }
+  .header .zeit { font-size: 18px; opacity: 0.92; }
+
+  /* Zeitstrahl-Illustration: Kurstag 7 -> Schuljahresende */
+  .timeline {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px 10px;
+    margin-bottom: 18px;
+  }
+  .timeline-title { font-size: 17px; color: var(--dim); margin-bottom: 8px; font-weight: 700; }
+  .timeline svg { width: 100%; height: auto; display: block; }
+
+  .hinweis {
+    background: var(--accent-bg);
+    border: 2px solid #d9c2fb;
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    font-size: 19px;
+  }
+
+  .wichtig-box {
+    background: var(--wichtig-bg);
+    border: 3px solid var(--wichtig-border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--wichtig);
+  }
+  .wichtig-box span.klein {
+    display: block;
+    font-weight: 400;
+    font-size: 17px;
+    color: #7a2a22;
+    margin-top: 6px;
+  }
+
+  .step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    transition: background .2s, border-color .2s;
+  }
+  .step.done { background: var(--done-bg); border-color: var(--done-border); }
+
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+  .step-num {
+    flex-shrink: 0;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step.done .step-num { background: #2e9e56; }
+  .step-title { font-size: 22px; font-weight: 700; flex: 1; }
+  .opt-badge {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dim);
+    background: #eef0f3;
+    padding: 3px 10px;
+    border-radius: 8px;
+    margin-left: 10px;
+    white-space: nowrap;
+  }
+
+  .step p { margin-top: 0; }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0 6px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-bg);
+    border: 2px solid #d9c2fb;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .badge.eigen { background: #fff4e0; border-color: #f7cf85; }
+
+  .beispiel-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0 6px;
+  }
+  .beispiel {
+    flex: 1;
+    min-width: 220px;
+    background: #f9f7ff;
+    border: 1px dashed #c9a8f5;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 17px;
+    color: var(--dim);
+  }
+  .beispiel b { color: var(--text); }
+
+  .step .zusatz {
+    margin-top: 10px;
+    font-size: 18px;
+    color: var(--dim);
+    background: #f4f6f9;
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+
+  .fill-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .fill-row label { font-size: 19px; min-width: 160px; }
+  .fill-row input[type="text"] {
+    flex: 1;
+    min-width: 180px;
+    font-size: 19px;
+    padding: 9px 12px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+  }
+  .fill-row input[type="text"]:focus { border-color: var(--accent); outline: none; }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+  }
+  .check-row input[type="checkbox"] {
+    width: 26px; height: 26px;
+    flex-shrink: 0;
+  }
+  .check-row label { font-size: 18px; font-weight: 600; color: var(--dim); }
+  .step.done .check-row label { color: #2e9e56; }
+
+  .progress-wrap {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    padding: 10px 0 14px;
+    z-index: 5;
+  }
+  .progress-bar {
+    height: 14px;
+    background: #e0e4ea;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #7b2ff7, #f72585);
+    width: 0%;
+    transition: width .3s;
+  }
+  .progress-label { font-size: 16px; color: var(--dim); margin-top: 6px; text-align: center; }
+
+  .end-box {
+    background: var(--card);
+    border: 2px solid var(--accent);
+    border-radius: 16px;
+    padding: 22px;
+    text-align: center;
+    margin-top: 10px;
+  }
+  .end-box .info { font-size: 16px; color: var(--dim); margin-top: 12px; }
+
+  @media print {
+    .progress-wrap, .check-row { display: none !important; }
+    .step { break-inside: avoid; border: 1px solid #ccc; }
+    body { background: #fff; padding: 0; }
+  }
+  .teil {
+    font-size: 24px; font-weight: 800; margin: 30px 0 14px; padding: 12px 18px;
+    border-radius: 14px; background: var(--accent-bg); border: 2px solid #d9c2fb;
+  }
+  .teil.kreativ { background: #fff4e0; border-color: #f7cf85; }
+  .ansichten { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 6px; }
+  .ansicht { flex:1; min-width:150px; text-align:center; background:#f9f7ff; border:2px solid #d9c2fb;
+    border-radius:12px; padding:10px 8px; font-size:17px; font-weight:600; }
+  .ansicht svg { width:64px; height:44px; display:block; margin:0 auto 6px; }
+  kbd { background:#eef0f3; border:1px solid #c5cad2; border-bottom-width:3px; border-radius:6px; padding:1px 8px; font-size:17px; font-family:inherit; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">0 von 7 Schritten erledigt</div>
+  </div>
+
+  <div class="header">
+    <h1>🧩 Praktikum: Dein Projekt &ndash; Formen &amp; grafische Objekte</h1>
+    <div class="zeit">⏱️ ca. 40 Minuten &nbsp;·&nbsp; alles direkt in deinem eigenen Projekt</div>
+  </div>
+
+  <div class="wichtig-box">
+    💾 Immer auf deinem eigenen Stick arbeiten!
+    <span class="klein">Öffne dein Projekt aus dem <b>Projekt-Ordner auf deinem Stick</b> &ndash; dort speicherst du auch wieder.</span>
+  </div>
+
+  <div class="teil">Teil 1 &ndash; Formen in deinem Projekt</div>
+  <div class="step" data-step="1">
+    <div class="step-head"><div class="step-num">1</div><div class="step-title">Dein Projekt öffnen</div></div>
+    <p>Öffne die Präsentation, mit der du beim letzten Mal gearbeitet hast: <b>Datei &rarr; Öffnen</b> &rarr; dein <b>Stick</b> &rarr; dein <b>Projekt-Ordner</b> &rarr; deine Datei.</p>
+    <div class="zusatz">💡 Du kannst dir auch eine <b>neue Folie</b> (<b>Start &rarr; Neue Folie</b>) für die Übungen anlegen &ndash; so bleibt deine Titelfolie unberührt.</div>
+    <div class="check-row"><input type="checkbox" onchange="toggleDone(this)"><label>Erledigt</label></div>
+  </div>
+  <div class="step" data-step="2">
+    <div class="step-head"><div class="step-num">2</div><div class="step-title">Formen einfügen &ndash; passend zu deinem Thema</div></div>
+    <p><b>Einfügen &rarr; Formen</b> &ndash; Zeichne <b>mindestens 4 Formen</b> auf eine Folie, die zu deinem Thema passen
+    (zum Beispiel Quadrate für Minecraft, Sterne für Taylor Swift, Kreise für Snapchat).</p>
+    <p>Du ziehst eine Form auf, indem du bei gedrückter linker Maustaste von einer Ecke zur anderen ziehst.</p>
+    <div class="zusatz">🔎 Bei Impress: Die Formen findest du in der <b>Zeichnen-Leiste</b> unten am Fensterrand.</div>
+    <div class="check-row"><input type="checkbox" onchange="toggleDone(this)"><label>Erledigt</label></div>
+  </div>
+  <div class="step" data-step="3">
+    <div class="step-head"><div class="step-num">3</div><div class="step-title">Füllung und Kontur ändern &ndash; Farben zum Thema</div></div>
+    <p>Klicke eine Form an und ändere ihre <b>Füllfarbe</b> (<b>Formfüllung</b>) und die <b>Linie</b> darum (<b>Formkontur</b>).
+    Gib jeder Form eine andere Farbe, die zu deinem Thema passt.</p>
+    <p><b>💻 Auf den Schul-Laptops findest du die Transparenz nicht als Schieberegler, sondern so: Formfüllung &rarr; Weitere Füllfarben &rarr; Transparenz. Die Pipette gibt es dort ebenfalls nicht.</b></p>
+    <div class="zusatz">🔎 Bei Impress: Rechtsklick auf die Form &rarr; <b>Fläche</b> (Füllung) oder <b>Linie</b> (Kontur).</div>
+    <div class="fill-row"><label>Meine Hauptfarbe:</label><input type="text" placeholder="z. B. Grün wie Minecraft"></div>
+    <div class="check-row"><input type="checkbox" onchange="toggleDone(this)"><label>Erledigt</label></div>
+  </div>
+  <div class="step" data-step="4">
+    <div class="step-head"><div class="step-num">4</div><div class="step-title">Anordnen &ndash; ausrichten und verteilen</div></div>
+    <p>Markiere mehrere Formen: Halte die <kbd>Shift</kbd>-Taste gedrückt und klicke eine Form nach der anderen an.
+    Richte sie dann <b>bündig aus</b> (zum Beispiel alle <b>oben</b>) und lass sie <b>gleichmäßig verteilen</b>.</p>
+    <p><b>💻 Auf den Schul-Laptops:</b> <b>Start &rarr; Anordnen &rarr; Ausrichten</b> (dort auch <b>Horizontal verteilen</b>).</p>
+    <p>Lege zwei Formen übereinander und probiere aus, wie du eine <b>in den Vordergrund</b> oder <b>in den Hintergrund</b> bringst.</p>
+    <div class="zusatz">🔎 Bei Impress: <b>Format &rarr; Anordnung</b> &ndash; dort gibt es Ausrichten, Verteilen und Nach vorne/hinten.</div>
+    <div class="check-row"><input type="checkbox" onchange="toggleDone(this)"><label>Erledigt</label></div>
+  </div>
+  <div class="step" data-step="5">
+    <div class="step-head"><div class="step-num">5</div><div class="step-title">Gruppieren &ndash; aus vielen Formen wird ein Bild</div></div>
+    <p>Baue aus deinen Formen ein <b>kleines Bild oder Logo zu deinem Thema</b>. Markiere dann alle dazugehörigen Formen und
+    <b>gruppiere</b> sie: <b>Start &rarr; Anordnen &rarr; Gruppieren</b> (oder Rechtsklick &rarr; Gruppieren).</p>
+    <p>🤔 Verschiebe die Gruppe: Was passiert mit den Formen? Und was passiert, wenn du in der Gruppe eine <b>einzelne Form</b> anklickst und ihre Farbe änderst?</p>
+    <div class="zusatz">🔎 Bei Impress: Rechtsklick &rarr; <b>Gruppieren</b>.</div>
+    <div class="fill-row"><label>Das ist mir aufgefallen:</label><input type="text" placeholder="Meine Beobachtung"></div>
+    <div class="check-row"><input type="checkbox" onchange="toggleDone(this)"><label>Erledigt</label></div>
+  </div>
+
+  <div class="teil kreativ">Teil 2 &ndash; Kreativ weiterarbeiten 🎉</div>
+  <div class="step" data-step="6">
+    <div class="step-head"><div class="step-num">6</div><div class="step-title">Mach dein Projekt zum Hingucker &ndash; ganz nach deinem Geschmack</div></div>
+    <p>Jetzt bist du dran: Gestalte mit <b>Formen</b> weiter, <b>so spektakulär du willst</b> &ndash; zum Beispiel:</p>
+    <div class="badge-row">
+      <span class="badge">🧱 Logo oder Figur aus Formen bauen</span>
+      <span class="badge">🎨 Farben für Text ausprobieren</span>
+      <span class="badge">🖱️ Rechtsklick auf verschiedene Objekte &ndash; was bietet das Menü?</span>
+      <span class="badge">📋 Gruppe mit <kbd>Strg</kbd> + ziehen kopieren</span>
+    </div>
+    <div class="zusatz">🙅 Kein Referat &ndash; es geht ums Ausprobieren und Gestalten.</div>
+    <p>Speichere zum Schluss nochmal mit <kbd>Strg</kbd> + <kbd>S</kbd>.</p>
+    <div class="check-row"><input type="checkbox" onchange="toggleDone(this)"><label>Erledigt</label></div>
+  </div>
+  <div class="step" data-step="7">
+    <div class="step-head"><div class="step-num">7</div><div class="step-title">Farbe aus einem Bild aufnehmen &ndash; die Pipette <span class="opt-badge">optional</span></div></div>
+    <p><b>Nur wenn du die Schaltfläche hast:</b> Klicke bei <b>Formfüllung</b> auf <b>Pipette</b>. Dann kannst du mit gedrückter linker Maustaste
+    eine Farbe von einem Bild aufnehmen &ndash; sogar von außerhalb von PowerPoint.</p>
+    <div class="zusatz">🔎 Die Pipette gibt es nur im neueren PowerPoint &ndash; nicht im alten Office der Schul-Laptops und nicht in Impress. Fehlt der Knopf, überspringst du diesen Schritt einfach.</div>
+    <div class="check-row"><input type="checkbox" onchange="toggleDone(this)"><label>Erledigt</label></div>
+  </div>
+
+  <div class="end-box">
+    <div>🎉 Geschafft! Dein Projekt hat jetzt echte Grafik-Objekte.</div>
+    <div class="info">Beim nächsten Präsentations-Profi-Kurstag baust du die nächste Funktion in dein Projekt ein.</div>
+  </div>
+
+</div>
+<script>
+function updateProgress() {
+  var boxes = document.querySelectorAll('.check-row input[type="checkbox"]');
+  var done = 0;
+  boxes.forEach(function(b){ if (b.checked) done++; });
+  var pct = Math.round(done / boxes.length * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = done + ' von ' + boxes.length + ' Schritten erledigt';
+}
+function toggleDone(box) {
+  var step = box.closest('.step');
+  step.classList.toggle('done', box.checked);
+  updateProgress();
+}
+updateProgress();
+</script>
+</body>
+</html>
