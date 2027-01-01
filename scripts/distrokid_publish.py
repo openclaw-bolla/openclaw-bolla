@@ -35,17 +35,25 @@ ARTIST_SLUG = "bollawave"
 SONGWRITER  = "Christoph Mandel"
 CLAUDE_BIN  = os.path.expanduser("~/.local/bin/claude")
 
-# Echte DistroKid-Dropdown-Genres (Stand 11.08.2026, per Recherche — DistroKid hat KEIN
-# "Hyperpop"/"Phonk"/"Drill"/"Amapiano" etc. als eigene Einträge, nur diese groben Kategorien).
+# Echte DistroKid-Genres der deutschen Oberfläche (Chris-Screenshots 01.01.2027, vollständige Liste).
+# Kein "Phonk"/"House"/"Garage"/"Techno" → dafür Dance oder Elektronisch.
 DISTROKID_GENRES = [
-    "Afrobeat", "Afropop", "Alternative", "Big Band", "Blues", "Children's Music",
-    "Christian/Gospel", "Classical", "Comedy", "Contemporary Latin", "Country", "Dance",
-    "Electronic", "Electronica / Downtempo", "Fitness & Workout", "Folk", "French Pop",
-    "German Folk", "German Pop", "Hip Hop/Rap", "Hip-Hop / R&B", "Holiday", "J-Pop", "Jazz",
-    "K-Pop", "Latin", "Latin House", "Latin Jazz", "Latin Urban", "Maskandi", "Metal",
-    "New Age", "Pop", "Pop in Spanish", "Punk", "R&B/Soul", "Reggae", "Rock",
-    "Rock en Español", "Singer/Songwriter", "Soundtrack", "Spoken Word", "Techno", "Vocal",
+    "Afrobeat", "Afropop", "Alternative", "Big Band", "Blues", "Christlich/Gospel", "Comedy",
+    "Country", "Dance", "Deutsche Folklore", "Deutscher Pop", "Elektronisch", "Feiertage",
+    "Fitness & Workout", "Folk", "Französischer Pop", "Gesprochenes Wort", "Hip Hop/Rap", "J-Pop",
+    "Jazz", "K-Pop", "Kindermusik", "Klassisch", "Latin", "Latin Contemporary", "Latin House",
+    "Latin Jazz", "Latin Urban", "Maskandi", "Metal", "New Age", "Pop", "Pop (Spanisch)", "Punk",
+    "R&B/Soul", "Reggae", "Rock", "Rock (Spanisch)", "Singer/Songwriter", "Soundtrack",
+    "Vokalmusik", "Weltmusik", "Xigaza",
 ]
+# Häufige englische/abweichende Eingaben → deutscher Listeneintrag (spart den KI-Aufruf)
+GENRE_ALIAS = {
+    "electronic": "Elektronisch", "german pop": "Deutscher Pop", "holiday": "Feiertage",
+    "children's music": "Kindermusik", "classical": "Klassisch", "hip-hop": "Hip Hop/Rap",
+    "hip hop": "Hip Hop/Rap", "hip-hop/rap": "Hip Hop/Rap", "rap": "Hip Hop/Rap",
+    "techno": "Elektronisch", "house": "Dance", "spoken word": "Gesprochenes Wort",
+    "vocal": "Vokalmusik", "french pop": "Französischer Pop", "german folk": "Deutsche Folklore",
+}
 
 
 def resolve_distrokid_genre(user_genre, title):
@@ -58,6 +66,8 @@ def resolve_distrokid_genre(user_genre, title):
     for g in DISTROKID_GENRES:
         if g.lower() == ug.lower():
             return g, None
+    if ug.lower() in GENRE_ALIAS:
+        return GENRE_ALIAS[ug.lower()], None
     prompt = (
         f"Der Nutzer hat für den Song \"{title}\" das Genre \"{ug}\" eingegeben — das ist KEIN "
         f"gültiger DistroKid-Dropdown-Wert. Wähle aus DIESER Liste exakt EINEN Eintrag, der am "
@@ -139,78 +149,72 @@ def lyrics_scan(lyrics):
     return warns
 
 
+def upload_steps(title, sprache, genre, genre2="", start="", cover="", audio="", subgenre=None):
+    """Upload-Schritte in der ECHTEN Reihenfolge des DistroKid-Formulars (Chris-Screenshots 01.01.2027).
+    Quelle: Memory reference_distrokid_oberflaeche.md. Weicht die Seite ab: dort UND hier ändern.
+    Gibt [(Abschnitt, [(Feld, Angabe), ...]), ...] zurück; Textdatei und Word nutzen beide diese Liste."""
+    lang = "German" if sprache == "de" else "English"
+    vor, nach = SONGWRITER.split(" ", 1)
+    return [
+        ("1. Seitenanfang", [
+            ("Dienste", "Vorauswahl lassen, Snapchat und Roblox bleiben leer"),
+            ("Anzahl der Songs", "1 Song (eine Single)"),
+            ("Social Media-Paket", "nicht anhaken"),
+            ("Zuvor veröffentlicht?", "Nein"),
+            ("Upgrade auf Ultimate", "Nein danke"),
+            ("Künstler-/Bandname", "Bollawave, schon eingetragen"),
+            ("Spotify, Apple Music, YouTube Music", "nur prüfen: „Du bist bereit!“"),
+            ("Instagram und Facebook", "jeweils Nein"),
+        ]),
+        ("2. Angaben zum Release", [
+            ("Releasedate, Vorbestellung, Plattenlabel", "nichts zu tun"),
+            ("Sprache", lang),
+            ("Primäres Genre", genre + (f" (Untergenre, falls gefragt: {subgenre})" if subgenre else "")),
+            ("Zweites Genre", genre2 or "nach Song wählen, darf leer bleiben"),
+            ("Artwork", cover or "Cover aus diesem Ordner"),
+            ("Artwork überwiegend KI-generiert?", "auf Ja umstellen"),
+        ]),
+        ("3. Track 1", [
+            ("Songtitel", title + " (kein Jahr im Titel)"),
+            ("Featured Künstler*in, Version, ISRC-Code", "Vorgaben lassen"),
+            ("Audiodatei", audio or "Song aus diesem Ordner"),
+            ("Dolby Atmos", "Nein"),
+            ("Songwriter*in / Coversong", "originaler Song, Vorgabe lassen"),
+            ("Echter Name", f"Musik und Lyrics, Vorname {vor}, Nachname {nach}"),
+            ("Explicit Lyrics, Radio Edit", "beide Nein"),
+            ("Instrumental?", "Dieser Song hat Lyrics"),
+            ("KI-generierte Musik, Gesang oder Lyrics?", "auf Ja umstellen; im Fenster Lyrics, Musik und "
+             "Das gesamte Audio ankreuzen, Menschliche*r Künstler*in, Speichern"),
+            ("Beginn des Vorschauclips", "Lass mich angeben, dann " + (start or "Startzeit des Refrains wählen")),
+        ]),
+        ("4. Apple Music: Credits (Pflicht)", [
+            ("Füge jedem Song … Credits hinzu", "aufklappen"),
+            ("Künstler*in", "Rolle Gesang, Name Bollawave"),
+            ("Produzent*in", f"Rolle Executive Producer, Name {SONGWRITER}"),
+        ]),
+        ("5. Abschluss", [
+            ("Extras", "nichts anhaken, unten muss „Gesamt: 0,00 €“ stehen"),
+            ("Wichtige Kästchen", "lesen und anhaken"),
+            ("Vorschau", "Cover und Titel prüfen, dann blauer Knopf ganz unten"),
+            ("Hochladen", "Seite offen lassen, bis Track 1 bei 100 % ist"),
+            ("Den letzten Schliff verleihen", "Verwende meine Originalversion (€0)"),
+            ("Erledigt", "fertig ist es erst bei „Hurra, deine Musik ist unterwegs!“"),
+        ]),
+    ]
+
+
 def write_checklist(path, title, sprache, genre, link, warns, genre_original=None, subgenre=None):
-    lang = "Deutsch" if sprache == "de" else "Englisch"
-    genre_line = f"  [ ] Primäres Genre    : {genre}"
+    lines = [f"DISTROKID-UPLOAD: {title}", "=" * 48,
+             "Reihenfolge wie im Formular auf distrokid.com/new", ""]
+    for head, rows in upload_steps(title, sprache, genre, subgenre=subgenre):
+        lines += [head] + [f"  [ ] {k}: {v}" for k, v in rows] + [""]
     if genre_original:
-        genre_line += f"  (dein Text „{genre_original}\" gibt's bei DistroKid nicht als Dropdown-Wert — nächstliegender echter Eintrag)"
-    lines = [
-        f"DISTROKID-UPLOAD — {title}",
-        "=" * 48,
-        "",
-        "  DATEIEN",
-        "  [ ] MP3 320 kbps + Cover 3000×3000 px (quadratisch) — liegen in diesem Ordner",
-        "",
-        "  GRUNDDATEN",
-        f"  [ ] Künstler          : {ARTIST}",
-        "  [ ] Songtitel exakt — KEIN Leerzeichen vor Apostroph",
-        f"  [ ] Sprache           : {lang}  ⚠ (English bei EN-Song / German bei DE-Song)",
-        genre_line,
-    ]
-    if subgenre:
-        lines.append(f"  [ ] Subgenre (Electronic) : {subgenre}  — DistroKid fragt das nur bei Primärgenre \"Electronic\" extra ab")
-    lines += [
-        "  [ ] Zweites Genre     : Singer/Songwriter (oder Dance)",
-        "  [ ] Stadt             : Norderstedt (NICHT Hamburg!)",
-        "  [ ] Explicit          : Nein (bollawave = Feel-Good-Profil — Lyrics trotzdem gegenchecken)",
-        "",
-        "  KI-DEKLARATION (KI-Transparenz ist Chris wichtig — ehrlich ankreuzen)",
-        "  [x] Songtext ✓  (Bolla = KI)",
-        "  [x] Musik    ✓  (Suno = KI)",
-        "  [ ] Audio-Ebene — je nachdem ob Chris' eigene Suno-Voice drin ist:",
-        "        · Eigene Voice genutzt   -> \"Teile des Audios\" -> Gesang ankreuzen",
-        "        · Reine Suno-KI-Stimme   -> \"Das gesamte Audio (mittels KI erstellt)\" ankreuzen",
-        "",
-        "  CREDITS / ROLLEN (Pflicht für Apple Music, sonst 'Bestätigungsfehler' beim Einreichen)",
-        f"  [ ] Interpret*in : Rolle \"Gesang & Vocals\"     · Name: {ARTIST}",
-        f"  [ ] Produzent*in : Rolle \"Executive Producer\" · Name: {SONGWRITER}",
-        f"  [ ] Songwriter / Rechte: {SONGWRITER}",
-        "      (feste Dropdown-Werte bei DistroKid — \"Interpret*in\" als Rollenname gibt's nicht)",
-        "  ⚠️ Apple-Songwriter-Credit MUSS WÄHREND des Uploads im ausklappbaren",
-        "     \"Credits/Apple Music\"-Bereich eingetragen werden — nachträglich sperrt",
-        "     DistroKid das Feld (im Release-Bearbeiten nicht mehr auffindbar).",
-        "",
-        "  STORES & OPTIONEN",
-        "  [ ] Alle Stores AN (Spotify, Apple, Amazon, YouTube Music, TikTok …)",
-        "  [ ] KEIN Exklusiv-/Select-Häkchen (kollidiert mit D2D)",
-        "  [ ] Releasedate: ASAP (gratis)",
-        "  [ ] Label: Standard \"Records DK\" lassen",
-        "  [ ] Upsells ablehnen: Ultimate / Vermächtnis / Store Maximizer / Mixea",
-        "",
-        "  ANTI-SPAM",
-        "  [ ] (Kein Mindestabstand nötig - DistroKid erlaubt mehrere Releases pro Tag, Chris 22.11.2026)",
-        "",
-        "  VOR DEM ABSENDEN PRÜFEN",
-        "  [ ] Titel korrekt (kein \"Track 1\"/\"Songtitel\")",
-        "  [ ] Cover = richtiges Bild",
-        "  [ ] ALLE Felder gegenchecken — DistroKid übernimmt oft alte Werte vom Vorgänger-Song!",
-        "",
-        f"  Hyperfollow-Link (nach Release): {link}",
-        "",
-        "  DATEIEN in diesem Ordner:",
-        "  - <Titel>.mp3            (320 kbps, Upload-fertig)",
-        "  - <Titel> (Cover).jpg    (3000×3000, textfrei)",
-        "  - Lyrics.txt             (Songtext)",
-        "  - Social Media/          (Video + Captions zum Posten — NACH Release)",
-        "",
-    ]
+        lines += [f"Hinweis: „{genre_original}“ gibt es bei DistroKid nicht, „{genre}“ passt am besten.", ""]
     if warns:
-        lines.append("  ⚠ WARNUNGEN aus dem Lyrics-Scan:")
-        for w in warns:
-            lines.append(f"    {w}")
-        lines.append("")
-    lines.append("  Danach: Ordner nach dem Upload löschbar (räumt sich sonst automatisch auf).")
-    lines.append("  — vorbereitet von Bolla 🐾")
+        lines += ["WARNUNGEN aus dem Lyrics-Scan:"] + [f"  {w}" for w in warns] + [""]
+    lines += [f"HyperFollow-Link nach dem Release: {link}",
+              "Wenn der Song live ist: Ordner „Social Media“ zum Posten nehmen.",
+              "Vorbereitet von Bolla 🐾"]
     with open(path, "w", encoding="utf-8-sig") as f:
         f.write("\n".join(lines))
 
@@ -261,7 +265,7 @@ def build(title, sprache="de", genre="Pop", lyrics="", do_cleanup=True):
         result["warnings"].append(
             f"ℹ️ Genre „{genre_original}\" gibt's bei DistroKid nicht — Checkliste nutzt stattdessen „{resolved_genre}\".")
     subgenre = None
-    if resolved_genre == "Electronic":
+    if resolved_genre == "Elektronisch":
         subgenre = resolve_electronic_subgenre(genre_original or genre, title)
         result["warnings"].append(f"ℹ️ Electronic-Subgenre-Vorschlag: „{subgenre}\".")
     write_checklist(os.path.join(dest, "DistroKid-Checkliste.txt"),
